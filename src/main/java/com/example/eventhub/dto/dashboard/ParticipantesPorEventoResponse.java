@@ -5,5 +5,4 @@ public record ParticipantesPorEventoResponse(
         String nomeEvento,
         Long quantidadeParticipantes
 ) {
-
 }

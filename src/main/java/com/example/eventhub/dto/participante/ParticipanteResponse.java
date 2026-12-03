@@ -1,6 +1,6 @@
 package com.example.eventhub.dto.participante;
 
-public record ParticipanteResponse (
+public record ParticipanteResponse(
         Long id,
         String nome,
         String cpf,

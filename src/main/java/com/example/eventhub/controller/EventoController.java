@@ -1,93 +1,108 @@
 package com.example.eventhub.controller;
 
-import com.example.eventhub.dto.evento.*;
-import com.example.eventhub.model.Categoria;
+import com.example.eventhub.dto.evento.EventoRequest;
+import com.example.eventhub.dto.evento.EventoResponse;
 import com.example.eventhub.service.EventoService;
 import com.example.eventhub.status.StatusEvento;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import com.example.eventhub.model.Local;
-import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
-
 @RestController
-@RequestMapping("/eventos")
-
+@RequestMapping("/api/v1/eventos")
+@Tag(name = "Eventos", description = "Gerenciamento de eventos")
 public class EventoController {
 
     private final EventoService eventoService;
 
-    public EventoController(EventoService service){
-        this.eventoService = service;
+    public EventoController(EventoService eventoService) {
+        this.eventoService = eventoService;
     }
 
     @PostMapping
-    public EventoResponse cadastrar(@RequestBody @Valid EventoRequest dto){
-        return eventoService.cadastrar(dto);
+    @Operation(summary = "Cadastra um evento")
+    public ResponseEntity<EventoResponse> cadastrar(@RequestBody @Valid EventoRequest request) {
+        EventoResponse response = eventoService.cadastrar(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(response.id())
+                .toUri();
+        return ResponseEntity.created(location).body(response);
     }
 
     @GetMapping
-    public List<EventoResponse> listar(){
+    @Operation(summary = "Lista eventos, permitindo filtros opcionais")
+    public List<EventoResponse> listar(
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) StatusEvento status,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data
+    ) {
+        if (nome != null && !nome.isBlank()) {
+            return eventoService.buscarPorNome(nome);
+        }
+        if (categoriaId != null) {
+            return eventoService.buscarPorCategoria(categoriaId);
+        }
+        if (localId != null) {
+            return eventoService.buscarPorLocal(localId);
+        }
+        if (status != null) {
+            return eventoService.buscarPorStatus(status);
+        }
+        if (data != null) {
+            return eventoService.buscarPorData(data);
+        }
         return eventoService.listar();
     }
 
-    @DeleteMapping("/{id}")
-    public void excluir(@PathVariable Long idEvento){
-        eventoService.excluir(idEvento);
+    @GetMapping("/{id}")
+    @Operation(summary = "Busca um evento por identificador")
+    public EventoResponse buscarPorId(@PathVariable("id") Long id) {
+        return eventoService.buscarPorId(id);
     }
 
     @PutMapping("/{id}")
-    public EventoResponse atualizar(@PathVariable Long id, @RequestBody EventoRequest request){
+    @Operation(summary = "Atualiza um evento")
+    public EventoResponse atualizar(
+            @PathVariable("id") Long id,
+            @RequestBody @Valid EventoRequest request
+    ) {
         return eventoService.atualizar(id, request);
     }
 
-    @GetMapping("/nome/{nome}")
-    public List<EventoResponse> buscarPorNome(@PathVariable String nome){
-        return eventoService.buscarPorNome(nome);
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Exclui um evento sem inscricoes")
+    public ResponseEntity<Void> excluir(@PathVariable("id") Long id) {
+        eventoService.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/{idEvento}")
-    public EventoResponse buscarPorId(@PathVariable Long idEvento){
-        return eventoService.buscarPorId(idEvento);
+    @PatchMapping("/{id}/fechar")
+    @Operation(summary = "Fecha um evento manualmente")
+    public EventoResponse fechar(@PathVariable("id") Long id) {
+        return eventoService.fechar(id);
     }
 
-    @GetMapping("/categoria/{categoriaId}")
-    public List<EventoResponse> buscarPorCategoria(
-            @PathVariable Long categoriaId) {
-        return eventoService.buscarPorCategoria(categoriaId);
+    @PatchMapping("/{id}/reabrir")
+    @Operation(summary = "Reabre um evento fechado")
+    public EventoResponse reabrir(@PathVariable("id") Long id) {
+        return eventoService.reabrir(id);
     }
 
-    @GetMapping("/local/{localId}")
-    public List<EventoResponse> buscarPorLocal(
-            @PathVariable Long localId) {
-        return eventoService.buscarPorLocal(localId);
-    }
-
-    @GetMapping("/status/{status}")
-    public List<EventoResponse> buscarPorStatus(@PathVariable("status") StatusEvento statusEvento){
-        return eventoService.buscarPorStatus(statusEvento);
-    }
-
-    @GetMapping("/data/{data}")
-    public List<EventoResponse> buscarPorData(@PathVariable("data") LocalDate data){
-        return eventoService.buscarPorData(data);
-    }
-
-    @GetMapping("/ordenar/nome")
-    public List<EventoResponse> ordenarNome(@RequestParam(defaultValue = "ASC") Sort.Direction direcao){
-        return eventoService.ordenarPorNome(direcao);
-    }
-
-    @GetMapping("/ordenar/data")
-    public List<EventoResponse> ordenarData(@RequestParam (defaultValue = "ASC") Sort.Direction direcao){
-        return eventoService.ordenarPorData(direcao);
-    }
-
-    @GetMapping("/ordenar/status")
-    public List<EventoResponse> ordenarStatus(@RequestParam(defaultValue = "ASC") Sort.Direction direcao){
-        return eventoService.ordenarPorStatus(direcao);
+    @PatchMapping("/{id}/cancelar")
+    @Operation(summary = "Cancela um evento")
+    public EventoResponse cancelar(@PathVariable("id") Long id) {
+        return eventoService.cancelar(id);
     }
 }

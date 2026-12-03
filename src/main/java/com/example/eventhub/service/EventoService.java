@@ -1,15 +1,30 @@
 package com.example.eventhub.service;
 
-import com.example.eventhub.dto.evento.*;
-import com.example.eventhub.model.*;
-import com.example.eventhub.repository.*;
-import com.example.eventhub.status.*;
-import org.springframework.data.domain.Sort;
+import com.example.eventhub.dto.evento.EventoRequest;
+import com.example.eventhub.dto.evento.EventoResponse;
+import com.example.eventhub.exception.BusinessException;
+import com.example.eventhub.exception.ConflitoHorarioException;
+import com.example.eventhub.exception.EventoEncerradoException;
+import com.example.eventhub.exception.EventoLotadoException;
+import com.example.eventhub.exception.ResourceNotFoundException;
+import com.example.eventhub.mapper.EventHubMapper;
+import com.example.eventhub.model.Categoria;
+import com.example.eventhub.model.Evento;
+import com.example.eventhub.model.Local;
+import com.example.eventhub.repository.CategoriaRepository;
+import com.example.eventhub.repository.EventoRepository;
+import com.example.eventhub.repository.InscricaoRepository;
+import com.example.eventhub.repository.LocalRepository;
+import com.example.eventhub.status.MotivoFechamento;
+import com.example.eventhub.status.StatusEvento;
+import com.example.eventhub.status.StatusInscricao;
 import org.springframework.stereotype.Service;
-import java.util.ArrayList;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class EventoService {
@@ -18,215 +33,287 @@ public class EventoService {
     private final CategoriaRepository categoriaRepository;
     private final LocalRepository localRepository;
     private final InscricaoRepository inscricaoRepository;
+    private final EventHubMapper mapper;
 
-    public EventoService(EventoRepository repository, CategoriaRepository Crepository, LocalRepository Lrepository, InscricaoRepository Irepository) {
+    public EventoService(
+            EventoRepository repository,
+            CategoriaRepository categoriaRepository,
+            LocalRepository localRepository,
+            InscricaoRepository inscricaoRepository,
+            EventHubMapper mapper
+    ) {
         this.repository = repository;
-        this.localRepository = Lrepository;
-        this.categoriaRepository = Crepository;
-        this.inscricaoRepository = Irepository;
+        this.categoriaRepository = categoriaRepository;
+        this.localRepository = localRepository;
+        this.inscricaoRepository = inscricaoRepository;
+        this.mapper = mapper;
     }
 
+    @Transactional
     public EventoResponse cadastrar(EventoRequest request) {
+        Categoria categoria = buscarCategoria(request.categoriaId());
+        Local local = buscarLocal(request.localId());
+
+        validarCapacidade(request.limiteParticipantes(), local);
+        validarConflitoHorario(local, request.data(), request.horario(), null);
+
         Evento evento = new Evento();
-
-        Categoria categoria = categoriaRepository.findById(request.categoriaId())
-                .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
-
-        Local local = localRepository.findById(request.localId())
-                .orElseThrow(() -> new RuntimeException("Local não encontrado"));
-
-        validarCapacidade(request, local);
-
-        evento.setCategoria(categoria);
-        evento.setData(request.data());
+        evento.setNome(request.nome().trim());
         evento.setDescricao(request.descricao());
+        evento.setData(request.data());
         evento.setHorario(request.horario());
+        evento.setLimiteParticipantes(request.limiteParticipantes());
+        evento.setCategoria(categoria);
         evento.setLocal(local);
         evento.setStatus(StatusEvento.ABERTO);
-        evento.setLimiteParticipantes(request.limiteParticipantes());
-        evento.setNome(request.nome());
-
-        if (repository.existsByLocalAndDataAndHorario(local, request.data(), request.horario())) {
-            throw new RuntimeException("Já existe um evento nesse local, data e horário.");
-        }
+        evento.setMotivoFechamento(null);
 
         Evento salvo = repository.save(evento);
-        return toResponseDTO(salvo);
+        return mapper.toEventoResponse(salvo, 0);
     }
 
-    private EventoResponse toResponseDTO(Evento evento) {
-
-        long inscricoesAtivas =
-                evento.getInscricoes()
-                        .stream()
-                        .filter(i -> i.getStatus() == StatusInscricao.ATIVA)
-                        .count();
-        int vagasRestantes =
-                evento.getLimiteParticipantes() - Math.toIntExact(inscricoesAtivas);
-
-        return new EventoResponse(
-                evento.getIdEvento(),
-                evento.getNome(),
-                evento.getDescricao(),
-                evento.getData(),
-                evento.getHorario(),
-                evento.getStatus(),
-                evento.getCategoria(),
-                evento.getLocal(),
-                evento.getLimiteParticipantes(),
-                vagasRestantes
-        );
-    }
-
-    public List<EventoResponse> listar(){
+    @Transactional(readOnly = true)
+    public List<EventoResponse> listar() {
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findAll()
                 .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
     }
 
-    public EventoResponse buscarPorId (Long id){
-        Evento evento = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Evento não encontrado"));
-        return toResponseDTO(evento);
+    @Transactional(readOnly = true)
+    public EventoResponse buscarPorId(Long id) {
+        Evento evento = buscarEventoComRelacionamentos(id);
+        long ativas = inscricaoRepository.countByEventoAndStatus(evento, StatusInscricao.ATIVA);
+        return mapper.toEventoResponse(evento, ativas);
     }
 
-    public void excluir(Long id){
-         repository.deleteById(id);
-    }
-
+    @Transactional
     public EventoResponse atualizar(Long id, EventoRequest request) {
+        Evento existente = buscarEventoComRelacionamentos(id);
 
-        Evento existente = buscarEvento(id);
-
-        Categoria categoria = categoriaRepository.findById(request.categoriaId())
-                .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
-
-        Local local = localRepository.findById(request.localId())
-                .orElseThrow(() -> new RuntimeException("Local não encontrado"));
-
-        validarCapacidade(request, local);
-        validarLimiteComInscricoes(existente, request.limiteParticipantes());
-
-        if (repository.existsByLocalAndDataAndHorarioAndIdEventoNot(
-                local,
-                request.data(),
-                request.horario(),
-                id
-        )) {
-            throw new RuntimeException("Já existe um evento nesse local, data e horário.");
+        if (existente.isCancelado()) {
+            throw new EventoEncerradoException("Evento cancelado nao pode ser alterado");
         }
-        existente.setNome(request.nome());
+
+        Categoria categoria = buscarCategoria(request.categoriaId());
+        Local local = buscarLocal(request.localId());
+
+        validarCapacidade(request.limiteParticipantes(), local);
+        validarConflitoHorario(local, request.data(), request.horario(), id);
+
+        long inscricoesAtivas = inscricaoRepository.countByEventoAndStatus(
+                existente,
+                StatusInscricao.ATIVA
+        );
+
+        if (request.limiteParticipantes() < inscricoesAtivas) {
+            throw new BusinessException(
+                    "O novo limite nao pode ser inferior ao numero de inscricoes ativas"
+            );
+        }
+
+        existente.setNome(request.nome().trim());
         existente.setDescricao(request.descricao());
         existente.setData(request.data());
         existente.setHorario(request.horario());
         existente.setLimiteParticipantes(request.limiteParticipantes());
         existente.setCategoria(categoria);
         existente.setLocal(local);
+        existente.sincronizarLotacao(inscricoesAtivas);
 
         Evento atualizado = repository.save(existente);
-
-        return toResponseDTO(atualizado);
+        return mapper.toEventoResponse(atualizado, inscricoesAtivas);
     }
 
-    public void validarCapacidade(EventoRequest dto, Local local){
-        if(dto.limiteParticipantes() == null ||
-        dto.limiteParticipantes() <= 0) {
-            throw new RuntimeException("O limite deve ser maior que zero");
-        }
+    @Transactional
+    public void excluir(Long id) {
+        Evento evento = buscarEventoComRelacionamentos(id);
 
-        if(dto.limiteParticipantes() > local.getCapacidadeMaxima()){
-            throw new RuntimeException("A capacidade máxima foi excedida");
-        }
-        if (local.getCapacidadeMaxima() == null ||
-                local.getCapacidadeMaxima() <= 0) {
-            throw new RuntimeException(
-                    "A capacidade máxima do local não está configurada corretamente."
+        if (inscricaoRepository.existsByEvento(evento)) {
+            throw new BusinessException(
+                    "Nao e possivel excluir um evento que possui inscricoes"
             );
         }
+
+        repository.delete(evento);
     }
 
-    private void validarLimiteComInscricoes(Evento evento, Integer novoLimite) {
+    @Transactional
+    public EventoResponse fechar(Long id) {
+        Evento evento = buscarEventoComRelacionamentos(id);
+        validarEventoNaoCancelado(evento);
 
-        long inscricoesAtivas = inscricaoRepository.countByEventoAndStatus(
-                evento,
-                StatusInscricao.ATIVA
-        );
+        if (!evento.isAberto()) {
+            throw new BusinessException("O evento ja esta fechado");
+        }
 
-        if (novoLimite < inscricoesAtivas) {
-            throw new RuntimeException(
-                    "O novo limite não pode ser inferior ao número de inscrições ativas."
+        evento.setStatus(StatusEvento.FECHADO);
+        evento.setMotivoFechamento(MotivoFechamento.MANUAL);
+
+        return mapper.toEventoResponse(evento, contarAtivas(evento));
+    }
+
+    @Transactional
+    public EventoResponse reabrir(Long id) {
+        Evento evento = buscarEventoComRelacionamentos(id);
+        validarEventoNaoCancelado(evento);
+
+        if (evento.isAberto()) {
+            throw new BusinessException("O evento ja esta aberto");
+        }
+
+        long inscricoesAtivas = contarAtivas(evento);
+
+        if (inscricoesAtivas >= evento.getLimiteParticipantes()) {
+            throw new EventoLotadoException(
+                    "Nao e possivel reabrir: o evento esta lotado"
             );
         }
+
+        evento.setStatus(StatusEvento.ABERTO);
+        evento.setMotivoFechamento(null);
+
+        return mapper.toEventoResponse(evento, inscricoesAtivas);
     }
 
-    private Evento buscarEvento(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Evento não encontrado"));
+    @Transactional
+    public EventoResponse cancelar(Long id) {
+        Evento evento = buscarEventoComRelacionamentos(id);
+        validarEventoNaoCancelado(evento);
+
+        evento.setStatus(StatusEvento.CANCELADO);
+        evento.setMotivoFechamento(null);
+
+        return mapper.toEventoResponse(evento, contarAtivas(evento));
     }
 
-    public List<EventoResponse> buscarPorNome (String nome){
-
+    @Transactional(readOnly = true)
+    public List<EventoResponse> buscarPorNome(String nome) {
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findByNomeContainingIgnoreCase(nome)
                 .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
-    };
+    }
 
-    public List<EventoResponse> buscarPorCategoria (Long categoriaId){
-
-        Categoria categoria = categoriaRepository.findById(categoriaId)
-                .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
-
+    @Transactional(readOnly = true)
+    public List<EventoResponse> buscarPorCategoria(Long categoriaId) {
+        Categoria categoria = buscarCategoria(categoriaId);
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findByCategoria(categoria)
                 .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
-    };
+    }
 
-    public List<EventoResponse> buscarPorLocal (Long localId){
-
-        Local local = localRepository.findById(localId)
-                .orElseThrow(() -> new RuntimeException("Local não encontrado"));
-
+    @Transactional(readOnly = true)
+    public List<EventoResponse> buscarPorLocal(Long localId) {
+        Local local = buscarLocal(localId);
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findByLocal(local)
                 .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
-    };
+    }
 
-    public List<EventoResponse> buscarPorStatus (StatusEvento statusEvento){
+    @Transactional(readOnly = true)
+    public List<EventoResponse> buscarPorStatus(StatusEvento statusEvento) {
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findByStatus(statusEvento)
                 .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
-    };
+    }
 
-    public List<EventoResponse> buscarPorData (LocalDate data){
+    @Transactional(readOnly = true)
+    public List<EventoResponse> buscarPorData(LocalDate data) {
+        Map<Long, Long> inscricoesAtivas = contarInscricoesAtivasPorEvento();
         return repository.findByData(data)
                 .stream()
-                .map(this::toResponseDTO)
-                .toList();
-    };
-
-    public List<EventoResponse> ordenarPorNome(Sort.Direction direction) {
-        return repository.findAll(Sort.by(direction, "nome"))
-                .stream()
-                .map(this::toResponseDTO)
+                .map(evento -> toResponse(evento, inscricoesAtivas))
                 .toList();
     }
 
-    public List<EventoResponse> ordenarPorData(Sort.Direction direction) {
-        return repository.findAll(Sort.by(direction, "data"))
-                .stream()
-                .map(this::toResponseDTO)
-                .toList();
+    public void validarCapacidade(Integer limite, Local local) {
+        if (local.getCapacidadeMaxima() == null || local.getCapacidadeMaxima() <= 0) {
+            throw new BusinessException(
+                    "A capacidade maxima do local nao esta configurada corretamente"
+            );
+        }
+
+        if (limite == null || limite <= 0) {
+            throw new BusinessException("O limite de participantes deve ser maior que zero");
+        }
+
+        if (limite > local.getCapacidadeMaxima()) {
+            throw new BusinessException(
+                    "O limite de participantes excede a capacidade maxima do local"
+            );
+        }
     }
 
-    public List<EventoResponse> ordenarPorStatus(Sort.Direction direction) {
-        return repository.findAll(Sort.by(direction, "status"))
-                .stream()
-                .map(this::toResponseDTO)
-                .toList();
+    private void validarConflitoHorario(
+            Local local,
+            LocalDate data,
+            java.time.LocalTime horario,
+            Long idEvento
+    ) {
+        boolean conflito = idEvento == null
+                ? repository.existsByLocalAndDataAndHorario(local, data, horario)
+                : repository.existsByLocalAndDataAndHorarioAndIdEventoNot(
+                        local,
+                        data,
+                        horario,
+                        idEvento
+                );
+
+        if (conflito) {
+            throw new ConflitoHorarioException(
+                    "Ja existe um evento nesse local, data e horario"
+            );
+        }
+    }
+
+    private void validarEventoNaoCancelado(Evento evento) {
+        if (evento.isCancelado()) {
+            throw new EventoEncerradoException(
+                    "Evento cancelado nao pode ser reaberto ou alterado"
+            );
+        }
+    }
+
+    private long contarAtivas(Evento evento) {
+        return inscricaoRepository.countByEventoAndStatus(evento, StatusInscricao.ATIVA);
+    }
+
+    private Map<Long, Long> contarInscricoesAtivasPorEvento() {
+        Map<Long, Long> resultado = new HashMap<>();
+        for (Object[] linha : inscricaoRepository.countInscricoesAtivasPorEvento(
+                StatusInscricao.ATIVA
+        )) {
+            resultado.put((Long) linha[0], ((Number) linha[1]).longValue());
+        }
+        return resultado;
+    }
+
+    private EventoResponse toResponse(Evento evento, Map<Long, Long> inscricoesAtivas) {
+        long ativas = inscricoesAtivas.getOrDefault(evento.getIdEvento(), 0L);
+        return mapper.toEventoResponse(evento, ativas);
+    }
+
+    private Evento buscarEventoComRelacionamentos(Long id) {
+        return repository.findByIdComRelacionamentos(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Evento nao encontrado"));
+    }
+
+    private Categoria buscarCategoria(Long id) {
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria nao encontrada"));
+    }
+
+    private Local buscarLocal(Long id) {
+        return localRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Local nao encontrado"));
     }
 }

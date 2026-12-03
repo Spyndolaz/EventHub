@@ -21,12 +21,16 @@ public class Local {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idLocal;
 
+    @Column(nullable = false, length = 150)
     private String nome;
 
+    @Column(nullable = false, length = 100)
     private String cidade;
 
+    @Column(nullable = false, length = 255)
     private String endereco;
 
+    @Column(name = "capacidade_maxima", nullable = false)
     private Integer capacidadeMaxima;
 
     @OneToMany(mappedBy = "local", fetch = FetchType.LAZY)

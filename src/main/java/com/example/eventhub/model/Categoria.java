@@ -21,8 +21,10 @@ public class Categoria {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idCategoria;
 
+    @Column(nullable = false, length = 100)
     private String nome;
 
+    @Column(length = 500)
     private String descricao;
 
     @OneToMany(mappedBy = "categoria", fetch = FetchType.LAZY)

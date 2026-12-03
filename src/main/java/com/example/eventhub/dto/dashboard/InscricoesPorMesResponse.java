@@ -1,8 +1,9 @@
 package com.example.eventhub.dto.dashboard;
 
 public record InscricoesPorMesResponse(
+        Integer ano,
         Integer mes,
-        Long quantidadeInscricoes,
-        Long quantidadeInscricoesAtivas
+        Long totalInscricoes,
+        Long inscricoesAtivas
 ) {
 }

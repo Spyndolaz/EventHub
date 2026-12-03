@@ -1,14 +1,16 @@
 package com.example.eventhub.dto.inscricao;
 
-import com.example.eventhub.model.Evento;
-import com.example.eventhub.model.Participante;
+import com.example.eventhub.dto.evento.EventoResumoResponse;
+import com.example.eventhub.dto.participante.ParticipanteResumoResponse;
 import com.example.eventhub.status.StatusInscricao;
+
 import java.time.LocalDate;
 
-public record InscricaoResponse (
-        Long idInscricao,
+public record InscricaoResponse(
+        Long id,
         LocalDate dataInscricao,
         StatusInscricao status,
-        Participante participante,
-        Evento evento
-) {}
+        ParticipanteResumoResponse participante,
+        EventoResumoResponse evento
+) {
+}

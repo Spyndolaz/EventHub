@@ -1,0 +1,395 @@
+{
+  "info": {
+    "_postman_id": "b7f3f6c1-5a1e-4c9e-9f3d-2d0a6c9b8e41",
+    "name": "EventHub API",
+    "description": "Colecao da API EventHub. Execute o login primeiro: o token e salvo automaticamente na variavel de colecao.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.test('Token retornado', function () { pm.expect(body.token).to.be.a('string').and.not.empty; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login - Organizador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"organizador\",\n  \"password\": \"org123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Obter dashboard",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dashboard", "host": ["{{baseUrl}}"], "path": ["dashboard"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorias",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/categorias", "host": ["{{baseUrl}}"], "path": ["categorias"] }
+          }
+        },
+        {
+          "name": "Criar categoria (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tecnologia\",\n  \"descricao\": \"Eventos sobre desenvolvimento, dados e inovacao\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/categorias", "host": ["{{baseUrl}}"], "path": ["categorias"] }
+          }
+        },
+        {
+          "name": "Buscar categoria",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/categorias/1", "host": ["{{baseUrl}}"], "path": ["categorias", "1"] }
+          }
+        },
+        {
+          "name": "Atualizar categoria (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tecnologia e Inovacao\",\n  \"descricao\": \"Eventos de tecnologia\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/categorias/1", "host": ["{{baseUrl}}"], "path": ["categorias", "1"] }
+          }
+        },
+        {
+          "name": "Excluir categoria (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/categorias/1", "host": ["{{baseUrl}}"], "path": ["categorias", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Locais",
+      "item": [
+        {
+          "name": "Listar locais",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/locais", "host": ["{{baseUrl}}"], "path": ["locais"] }
+          }
+        },
+        {
+          "name": "Criar local (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Auditorio Inovacao\",\n  \"cidade\": \"Joinville\",\n  \"endereco\": \"Rua Blumenau, 45\",\n  \"capacidadeMaxima\": 150\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/locais", "host": ["{{baseUrl}}"], "path": ["locais"] }
+          }
+        },
+        {
+          "name": "Atualizar local (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Auditorio Inovacao\",\n  \"cidade\": \"Joinville\",\n  \"endereco\": \"Rua Blumenau, 50\",\n  \"capacidadeMaxima\": 160\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/locais/1", "host": ["{{baseUrl}}"], "path": ["locais", "1"] }
+          }
+        },
+        {
+          "name": "Excluir local (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/locais/1", "host": ["{{baseUrl}}"], "path": ["locais", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Participantes",
+      "item": [
+        {
+          "name": "Listar participantes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/participantes", "host": ["{{baseUrl}}"], "path": ["participantes"] }
+          }
+        },
+        {
+          "name": "Criar participante (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('participanteId', body.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Souza\",\n  \"cpf\": \"123.456.789-01\",\n  \"email\": \"ana.souza@example.com\",\n  \"telefone\": \"(47) 99999-0001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/participantes", "host": ["{{baseUrl}}"], "path": ["participantes"] }
+          }
+        },
+        {
+          "name": "Atualizar participante (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Souza Lima\",\n  \"cpf\": \"123.456.789-01\",\n  \"email\": \"ana.lima@example.com\",\n  \"telefone\": \"(47) 99999-0001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/participantes/{{participanteId}}", "host": ["{{baseUrl}}"], "path": ["participantes", "{{participanteId}}"] }
+          }
+        },
+        {
+          "name": "Excluir participante (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/participantes/{{participanteId}}", "host": ["{{baseUrl}}"], "path": ["participantes", "{{participanteId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eventos",
+      "item": [
+        {
+          "name": "Listar eventos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/eventos",
+              "host": ["{{baseUrl}}"],
+              "path": ["eventos"]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/eventos?status=ABERTO",
+              "host": ["{{baseUrl}}"],
+              "path": ["eventos"],
+              "query": [{ "key": "status", "value": "ABERTO" }]
+            }
+          }
+        },
+        {
+          "name": "Criar evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('eventoId', body.id); }",
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Workshop de Spring Boot\",\n  \"descricao\": \"Construcao de APIs REST com Spring Boot\",\n  \"data\": \"2026-12-20\",\n  \"horario\": \"19:00:00\",\n  \"limiteParticipantes\": 30,\n  \"categoriaId\": 1,\n  \"localId\": 1\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/eventos", "host": ["{{baseUrl}}"], "path": ["eventos"] }
+          }
+        },
+        {
+          "name": "Buscar evento",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}"] }
+          }
+        },
+        {
+          "name": "Atualizar evento",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Workshop de Spring Boot 4\",\n  \"descricao\": \"Construcao de APIs REST com Spring Boot 4\",\n  \"data\": \"2026-12-20\",\n  \"horario\": \"19:00:00\",\n  \"limiteParticipantes\": 40,\n  \"categoriaId\": 1,\n  \"localId\": 1\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}"] }
+          }
+        },
+        {
+          "name": "Fechar evento",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}/fechar", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}", "fechar"] }
+          }
+        },
+        {
+          "name": "Reabrir evento",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}/reabrir", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}", "reabrir"] }
+          }
+        },
+        {
+          "name": "Cancelar evento",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}/cancelar", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}", "cancelar"] }
+          }
+        },
+        {
+          "name": "Excluir evento (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/eventos/{{eventoId}}", "host": ["{{baseUrl}}"], "path": ["eventos", "{{eventoId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inscricoes",
+      "item": [
+        {
+          "name": "Listar inscricoes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/inscricoes", "host": ["{{baseUrl}}"], "path": ["inscricoes"] }
+          }
+        },
+        {
+          "name": "Criar inscricao",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('inscricaoId', body.id); }",
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participanteId\": {{participanteId}},\n  \"eventoId\": {{eventoId}}\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/inscricoes", "host": ["{{baseUrl}}"], "path": ["inscricoes"] }
+          }
+        },
+        {
+          "name": "Buscar inscricao",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/inscricoes/{{inscricaoId}}", "host": ["{{baseUrl}}"], "path": ["inscricoes", "{{inscricaoId}}"] }
+          }
+        },
+        {
+          "name": "Cancelar inscricao",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/inscricoes/{{inscricaoId}}/cancelar", "host": ["{{baseUrl}}"], "path": ["inscricoes", "{{inscricaoId}}", "cancelar"] }
+          }
+        }
+      ]
+    }
+  ]
+}

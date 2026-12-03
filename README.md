@@ -1,0 +1,325 @@
+# EventHub
+
+Sistema de gestao de eventos com API REST em **Spring Boot 4** e frontend em **Vue 3 + TypeScript**. O projeto cobre cadastro de eventos, participantes, categorias, locais e inscricoes, com regras de negocio para capacidade, lotacao, cancelamento, reativacao e um dashboard com indicadores consolidados.
+
+## Sumario
+
+- [Stack](#stack)
+- [Funcionalidades](#funcionalidades)
+- [Regras de negocio](#regras-de-negocio)
+- [Arquitetura](#arquitetura)
+- [Como executar](#como-executar)
+- [Variaveis de ambiente](#variaveis-de-ambiente)
+- [API REST](#api-rest)
+- [Seguranca](#seguranca)
+- [Testes](#testes)
+- [Frontend](#frontend)
+- [Postman](#postman)
+- [Estrutura do projeto](#estrutura-do-projeto)
+
+## Stack
+
+**Backend**
+
+- Java 17 + Spring Boot 4.1
+- Spring Web MVC, Spring Data JPA, Hibernate 7
+- Spring Security + JWT (HMAC SHA-256)
+- Bean Validation (Jakarta Validation)
+- Flyway (migrations versionadas)
+- PostgreSQL 18
+- Springdoc OpenAPI / Swagger UI
+- Spring Boot Actuator
+- JUnit 6, Mockito, AssertJ, MockMvc, H2 (testes)
+
+**Frontend**
+
+- Vue 3 (Composition API) + TypeScript
+- Vite
+- Pinia
+- Vue Router
+- Axios
+
+## Funcionalidades
+
+- CRUD de categorias, locais e participantes
+- CRUD de eventos com filtros por nome, categoria, local, status e data
+- Controle automatico de vagas e lotacao
+- Fechamento manual, fechamento por lotacao, cancelamento e reabertura de eventos
+- Inscricoes com deteccao de duplicidade e reativacao de inscricao cancelada
+- Dashboard com totais, eventos do dia, proximos eventos, evento mais popular, categoria mais utilizada, participantes por evento e inscricoes agrupadas por ano e mes
+- Autenticacao JWT com perfis `ADMIN` e `ORGANIZADOR`
+- Tratamento global de erros com respostas padronizadas
+- Documentacao interativa via Swagger UI
+
+## Regras de negocio
+
+1. **Capacidade do local**: o limite de participantes de um evento nao pode ultrapassar a capacidade maxima do local.
+2. **Conflito de agenda**: nao podem existir dois eventos no mesmo local, data e horario.
+3. **Limite vs. inscricoes**: o limite de um evento nao pode ser reduzido abaixo da quantidade de inscricoes ativas.
+4. **Evento aberto**: apenas eventos `ABERTO` aceitam novas inscricoes.
+5. **Lotacao**: ao preencher a ultima vaga, o evento e fechado automaticamente com `motivoFechamento = LOTACAO`.
+6. **Reabertura automatica**: ao cancelar uma inscricao, o evento so reabre automaticamente se estava fechado por `LOTACAO`. Eventos fechados manualmente (`MANUAL`) ou cancelados nunca reabrem sozinhos.
+7. **Duplicidade**: um participante so pode ter uma inscricao por evento. Se a inscricao existente estiver `CANCELADA`, o mesmo registro e reativado (nao e criado outro).
+8. **Evento cancelado**: nao aceita inscricoes, nao pode ser editado, reaberto ou reativado.
+9. **Exclusoes protegidas**: nao e possivel excluir evento com inscricoes, participante com inscricoes, local com eventos ou categoria com eventos.
+10. **Dashboard**: totais gerais e inscricoes ativas/canceladas sao contabilizados separadamente. Popularidade e vagas consideram somente inscricoes `ATIVA`. As inscricoes por mes sao agrupadas por `ano + mes`.
+
+## Arquitetura
+
+```
+src/main/java/com/example/eventhub
+├── config        # Security, CORS, OpenAPI
+├── controller    # Endpoints REST /api/v1
+├── dto           # Requests, responses e resumos
+├── exception     # Excecoes de negocio e handler global
+├── mapper        # Conversao entidade <-> DTO
+├── model         # Entidades JPA
+├── repository    # Spring Data JPA
+├── security      # JWT (geracao, filtro, erros)
+├── service       # Regras de negocio
+└── status        # Enums de status
+```
+
+- Controllers nao acessam repositorios diretamente.
+- Services concentram as regras e transacoes.
+- DTOs evitam expor entidades JPA e possuem validacao declarativa.
+- `GlobalExceptionHandler` converte excecoes em `ApiErrorResponse` com `400`, `404`, `409` ou `500`.
+- As migrations Flyway criam o schema (`V1`), indices (`V2`) e dados de demonstracao (`V3`, perfil `dev`).
+
+## Como executar
+
+### Pre-requisitos
+
+- Java 17+
+- PostgreSQL 13+ (testado com 18)
+- Node.js 20+ e npm (para o frontend)
+
+### 1. Banco de dados
+
+```sql
+CREATE DATABASE eventhub;
+```
+
+As tabelas sao criadas automaticamente pelo Flyway na primeira subida.
+
+### 2. Backend
+
+```bash
+# Linux/macOS
+./mvnw spring-boot:run
+
+# Windows
+mvnw.cmd spring-boot:run
+```
+
+Para carregar os dados de demonstracao:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+A API fica disponivel em `http://localhost:8080` e o Swagger em
+`http://localhost:8080/swagger-ui.html`.
+
+Se as variaveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` nao forem definidas, o padrao e
+`jdbc:postgresql://localhost:5432/eventhub`, usuario `postgres` e senha vazia. Ajuste no
+`.env` ou exporte as variaveis antes de subir.
+
+### 3. Frontend
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+O Vite sobe em `http://localhost:5173` e encaminha `/api` para `http://localhost:8080`.
+
+Para build de producao:
+
+```bash
+npm run build
+```
+
+Os arquivos finais ficam em `frontend/dist`.
+
+### 4. Build completo do backend
+
+```bash
+./mvnw clean verify
+```
+
+## Variaveis de ambiente
+
+| Variavel | Padrao | Descricao |
+| --- | --- | --- |
+| `SERVER_PORT` | `8080` | Porta do backend |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/eventhub` | URL JDBC |
+| `DB_USERNAME` | `postgres` | Usuario do banco |
+| `DB_PASSWORD` | vazio | Senha do banco |
+| `JWT_SECRET` | segredo de desenvolvimento | Chave HMAC (minimo 32 caracteres) |
+| `JWT_EXPIRATION_MINUTES` | `120` | Validade do token |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,...` | Origens permitidas |
+| `APP_ADMIN_USERNAME` | `admin` | Usuario administrador |
+| `APP_ADMIN_PASSWORD` | `admin123` | Senha do administrador |
+| `APP_ORGANIZADOR_USERNAME` | `organizador` | Usuario organizador |
+| `APP_ORGANIZADOR_PASSWORD` | `org123` | Senha do organizador |
+
+> **Producao**: troque `JWT_SECRET` e as credenciais de demonstracao. Nunca versione o `.env`.
+
+## API REST
+
+Base: `http://localhost:8080/api/v1`
+
+### Autenticacao
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| POST | `/auth/login` | Autentica e retorna o JWT |
+| GET | `/auth/me` | Retorna usuario e perfis autenticados |
+
+Exemplo de login:
+
+```json
+{ "username": "admin", "password": "admin123" }
+```
+
+### Dashboard
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/dashboard` | Indicadores consolidados |
+
+### Categorias
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/categorias` | Lista categorias |
+| GET | `/categorias/{id}` | Busca por ID |
+| POST | `/categorias` | Cria categoria |
+| PUT | `/categorias/{id}` | Atualiza categoria |
+| DELETE | `/categorias/{id}` | Exclui categoria sem eventos |
+
+### Locais
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/locais` | Lista locais |
+| GET | `/locais/{id}` | Busca por ID |
+| POST | `/locais` | Cria local |
+| PUT | `/locais/{id}` | Atualiza local |
+| DELETE | `/locais/{id}` | Exclui local sem eventos |
+
+### Participantes
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/participantes` | Lista participantes |
+| GET | `/participantes/{id}` | Busca por ID |
+| POST | `/participantes` | Cria participante |
+| PUT | `/participantes/{id}` | Atualiza participante |
+| DELETE | `/participantes/{id}` | Exclui participante sem inscricoes |
+
+### Eventos
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/eventos` | Lista com filtros `nome`, `categoriaId`, `localId`, `status`, `data` |
+| GET | `/eventos/{id}` | Busca por ID |
+| POST | `/eventos` | Cria evento |
+| PUT | `/eventos/{id}` | Atualiza evento |
+| DELETE | `/eventos/{id}` | Exclui evento sem inscricoes |
+| PATCH | `/eventos/{id}/fechar` | Fecha manualmente |
+| PATCH | `/eventos/{id}/reabrir` | Reabre evento fechado |
+| PATCH | `/eventos/{id}/cancelar` | Cancela evento |
+
+### Inscricoes
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| GET | `/inscricoes` | Lista inscricoes |
+| GET | `/inscricoes/{id}` | Busca por ID |
+| POST | `/inscricoes` | Cria (ou reativa) inscricao |
+| PATCH | `/inscricoes/{id}/cancelar` | Cancela inscricao |
+
+### Formato de erro
+
+```json
+{
+  "timestamp": "2026-12-03T20:00:00Z",
+  "status": 409,
+  "error": "Conflict",
+  "message": "Evento sem vagas disponiveis",
+  "path": "/api/v1/inscricoes",
+  "fieldErrors": null
+}
+```
+
+## Seguranca
+
+- Todos os endpoints (exceto login, Swagger e health/info) exigem `Authorization: Bearer <token>`.
+- `ADMIN`: acesso total, incluindo exclusoes e CRUD de categorias, locais e participantes.
+- `ORGANIZADOR`: gerencia eventos e inscricoes; nao exclui registros nem altera cadastros base.
+- Senhas armazenadas com BCrypt (usuarios in-memory configuraveis por variavel de ambiente).
+- Sessao stateless e protecao CSRF desabilitada por se tratar de API com token.
+- CORS restrito as origens configuradas.
+
+## Testes
+
+```bash
+./mvnw test
+```
+
+A suite cobre:
+
+- Regras dos services: evento, inscricao, categoria, local, participante e dashboard
+- Validacao dos DTOs (campos obrigatorios, formatos e limites)
+- Controllers com MockMvc (201 + Location, 400, 404, 409, 204)
+- Integracao de repositorios com H2 (unicidade de CPF/e-mail, conflito de horario, unicidade de inscricao, integridade referencial e agrupamento por mes)
+- Contexto completo da aplicacao com perfil `test`
+
+Os testes usam H2 em memoria e nao dependem de um PostgreSQL local ou Docker.
+
+## Frontend
+
+Telas implementadas:
+
+- Login com contas de demonstracao
+- Dashboard com cards, graficos de barras e listas
+- Eventos: filtros, criacao, edicao, fechar, reabrir, cancelar e excluir (admin)
+- Inscricoes: criacao com reativacao automatica e cancelamento
+- Participantes: busca, CRUD e mascaras de CPF/telefone
+- Categorias e Locais: CRUD
+
+O token e persistido em `localStorage`; um interceptor Axios injeta o `Bearer` e redireciona para o login em respostas `401`. As rotas protegidas usam guard do Vue Router.
+
+## Postman
+
+Importe a colecao em `docs/EventHub.postman_collection.json`. Ela usa as variaveis:
+
+- `baseUrl` (padrao `http://localhost:8080/api/v1`)
+- `token` (preenchido automaticamente pelo request de login)
+
+## Estrutura do projeto
+
+```
+EventHub/
+├── docs/                       # Colecao Postman
+├── frontend/                   # Vue 3 + Vite
+│   ├── src/api                 # Cliente Axios e endpoints
+│   ├── src/components          # Componentes reutilizaveis
+│   ├── src/router              # Rotas e guards
+│   ├── src/stores              # Pinia (auth e toasts)
+│   ├── src/views               # Telas
+│   └── src/types               # Tipos TypeScript
+├── src/main/java               # Backend Spring Boot
+├── src/main/resources
+│   ├── db/migration            # Flyway V1 e V2
+│   ├── db/seed                 # Dados de demonstracao (perfil dev)
+│   └── application*.properties
+├── src/test                    # Testes automatizados
+├── .env.example
+├── pom.xml
+└── README.md
+```

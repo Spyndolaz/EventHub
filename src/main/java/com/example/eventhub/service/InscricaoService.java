@@ -2,13 +2,21 @@ package com.example.eventhub.service;
 
 import com.example.eventhub.dto.inscricao.InscricaoRequest;
 import com.example.eventhub.dto.inscricao.InscricaoResponse;
-import com.example.eventhub.model.*;
+import com.example.eventhub.exception.BusinessException;
+import com.example.eventhub.exception.EventoEncerradoException;
+import com.example.eventhub.exception.EventoLotadoException;
+import com.example.eventhub.exception.InscricaoDuplicadaException;
+import com.example.eventhub.exception.ResourceNotFoundException;
+import com.example.eventhub.mapper.EventHubMapper;
+import com.example.eventhub.model.Evento;
+import com.example.eventhub.model.Inscricao;
+import com.example.eventhub.model.Participante;
 import com.example.eventhub.repository.EventoRepository;
 import com.example.eventhub.repository.InscricaoRepository;
 import com.example.eventhub.repository.ParticipanteRepository;
-import com.example.eventhub.status.StatusEvento;
 import com.example.eventhub.status.StatusInscricao;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,28 +27,32 @@ public class InscricaoService {
     private final InscricaoRepository repository;
     private final EventoRepository eventoRepository;
     private final ParticipanteRepository participanteRepository;
+    private final EventHubMapper mapper;
 
     public InscricaoService(
             InscricaoRepository repository,
             EventoRepository eventoRepository,
-            ParticipanteRepository participanteRepository
-    ){
+            ParticipanteRepository participanteRepository,
+            EventHubMapper mapper
+    ) {
         this.repository = repository;
         this.eventoRepository = eventoRepository;
         this.participanteRepository = participanteRepository;
+        this.mapper = mapper;
     }
 
+    @Transactional
     public InscricaoResponse cadastrar(InscricaoRequest request) {
-        Inscricao inscricao = new Inscricao();
-
+        Evento evento = buscarEventoParaEscrita(request.eventoId());
         Participante participante = participanteRepository.findById(request.participanteId())
-                .orElseThrow(() -> new RuntimeException("Participante não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Participante nao encontrado"));
 
-        Evento evento = eventoRepository.findById(request.eventoId())
-                .orElseThrow(() -> new RuntimeException("Evento não encontrado"));
-
-        if(evento.getStatus() != StatusEvento.ABERTO){
-            throw new RuntimeException("Evento encerrado ou cancelado");
+        if (!evento.isAberto()) {
+            throw new EventoEncerradoException(
+                    evento.isCancelado()
+                            ? "Evento cancelado nao aceita inscricoes"
+                            : "Evento fechado nao aceita inscricoes"
+            );
         }
 
         long inscricoesAtivas = repository.countByEventoAndStatus(
@@ -49,59 +61,105 @@ public class InscricaoService {
         );
 
         if (inscricoesAtivas >= evento.getLimiteParticipantes()) {
-            throw new RuntimeException("Evento sem vagas disponíveis");
+            throw new EventoLotadoException("Evento sem vagas disponiveis");
         }
 
-        if (repository.existsByParticipanteAndEventoAndStatus(
-                participante,
-                evento,
-                StatusInscricao.ATIVA
-        )) {
-            throw new RuntimeException("Participante já inscrito neste evento");
+        Inscricao inscricao = repository
+                .findByParticipanteAndEvento(participante, evento)
+                .orElse(null);
+
+        if (inscricao != null && inscricao.getStatus() == StatusInscricao.ATIVA) {
+            throw new InscricaoDuplicadaException(
+                    "Participante ja inscrito neste evento"
+            );
         }
 
-        inscricao.setParticipante(participante);
-        inscricao.setEvento(evento);
+        if (inscricao == null) {
+            inscricao = new Inscricao();
+            inscricao.setParticipante(participante);
+            inscricao.setEvento(evento);
+        }
+
         inscricao.setDataInscricao(LocalDate.now());
         inscricao.setStatus(StatusInscricao.ATIVA);
 
-        Inscricao salvo = repository.save(inscricao);
-        return toResponseDTO (salvo);
+        Inscricao salva = repository.save(inscricao);
+        sincronizarLotacao(evento);
 
-}
-
-    private InscricaoResponse toResponseDTO(Inscricao inscricao) {
-        return new InscricaoResponse(
-                inscricao.getIdInscricao(),
-                inscricao.getDataInscricao(),
-                inscricao.getStatus(),
-                inscricao.getParticipante(),
-                inscricao.getEvento()
-        );
+        return mapper.toInscricaoResponse(salva);
     }
-    public void cancelarInscricao(Long id) {
 
-        Inscricao inscricao = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Inscrição não encontrada"));
+    @Transactional
+    public InscricaoResponse cancelarInscricao(Long id) {
+        Inscricao inscricao = repository.findByIdComRelacionamentos(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscricao nao encontrada"));
+
+        Evento evento = buscarEventoParaEscrita(inscricao.getEvento().getIdEvento());
 
         if (inscricao.getStatus() == StatusInscricao.CANCELADA) {
-            throw new RuntimeException("Esta inscrição já foi cancelada");
+            throw new BusinessException("Esta inscricao ja foi cancelada");
         }
 
         inscricao.setStatus(StatusInscricao.CANCELADA);
         repository.save(inscricao);
+        sincronizarLotacao(evento);
+
+        return mapper.toInscricaoResponse(inscricao);
     }
 
-    public List<InscricaoResponse> listar(){
+    @Transactional(readOnly = true)
+    public List<InscricaoResponse> listar() {
         return repository.findAll()
                 .stream()
-                .map(this::toResponseDTO)
+                .map(mapper::toInscricaoResponse)
                 .toList();
     }
 
-    public InscricaoResponse buscarPorId(Long id){
-        Inscricao inscricao = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Inscrição não encontrada"));
-        return toResponseDTO(inscricao);
+    @Transactional(readOnly = true)
+    public List<InscricaoResponse> listarPorEvento(Long eventoId) {
+        Evento evento = eventoRepository.findById(eventoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Evento nao encontrado"));
+        return repository.findByEvento(evento)
+                .stream()
+                .map(mapper::toInscricaoResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InscricaoResponse> listarPorParticipante(Long participanteId) {
+        Participante participante = participanteRepository.findById(participanteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Participante nao encontrado"));
+        return repository.findByParticipante(participante)
+                .stream()
+                .map(mapper::toInscricaoResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InscricaoResponse> listarPorStatus(StatusInscricao status) {
+        return repository.findByStatus(status)
+                .stream()
+                .map(mapper::toInscricaoResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InscricaoResponse buscarPorId(Long id) {
+        Inscricao inscricao = repository.findByIdComRelacionamentos(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscricao nao encontrada"));
+        return mapper.toInscricaoResponse(inscricao);
+    }
+
+    private Evento buscarEventoParaEscrita(Long eventoId) {
+        return eventoRepository.findByIdForUpdate(eventoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Evento nao encontrado"));
+    }
+
+    private void sincronizarLotacao(Evento evento) {
+        long inscricoesAtivas = repository.countByEventoAndStatus(
+                evento,
+                StatusInscricao.ATIVA
+        );
+        evento.sincronizarLotacao(inscricoesAtivas);
     }
 }

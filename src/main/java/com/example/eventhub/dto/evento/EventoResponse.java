@@ -1,8 +1,10 @@
 package com.example.eventhub.dto.evento;
 
-import com.example.eventhub.model.Categoria;
-import com.example.eventhub.model.Local;
+import com.example.eventhub.dto.categoria.CategoriaResumoResponse;
+import com.example.eventhub.dto.local.LocalResumoResponse;
+import com.example.eventhub.status.MotivoFechamento;
 import com.example.eventhub.status.StatusEvento;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -13,9 +15,11 @@ public record EventoResponse(
         LocalDate data,
         LocalTime horario,
         StatusEvento status,
-        Categoria categoria,
-        Local local,
+        MotivoFechamento motivoFechamento,
+        CategoriaResumoResponse categoria,
+        LocalResumoResponse local,
         Integer limiteParticipantes,
-        Integer vagasRestantes
-        )
-{}
+        long inscricoesAtivas,
+        long vagasRestantes
+) {
+}
