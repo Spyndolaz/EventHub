@@ -208,7 +208,31 @@ npm run build
 
 Os arquivos finais ficam em `frontend/dist`.
 
-### 5. Build completo do backend
+### 5. GitHub Codespaces
+
+O repositorio inclui um devcontainer com Java 17, Node 20 e PostgreSQL 18. Nao e preciso
+instalar nada nem configurar `.env`:
+
+1. No GitHub, abra o repositorio e clique em **Code > Codespaces > Create codespace**.
+2. Aguarde a criacao do container (o `npm install` do frontend roda automaticamente).
+3. No terminal do Codespace, execute:
+
+   ```bash
+   ./scripts/codespace.sh
+   ```
+
+4. Abra a porta **5173** na aba **Ports** (ela abre automaticamente). A API fica na **8080**
+   e o Swagger na **8080/swagger-ui.html**.
+
+O script sobe o backend com o perfil `dev`, espera o `/api/v1/health` responder e inicia o
+Vite. O PostgreSQL do Codespaces roda no servico `db` (usuario `postgres`, senha `postgres`,
+banco `eventhub`) e os dados ficam no volume `eventhub-pgdata`.
+
+Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
+
+> Os scripts `.ps1` sao para Windows. No Codespaces/Linux use `scripts/codespace.sh`.
+
+### 6. Build completo do backend
 
 ```bash
 ./mvnw clean verify

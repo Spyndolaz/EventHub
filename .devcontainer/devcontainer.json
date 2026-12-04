@@ -1,0 +1,39 @@
+{
+  "name": "EventHub",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/EventHub",
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+  "forwardPorts": [5173, 8080, 4173],
+  "portsAttributes": {
+    "5173": {
+      "label": "EventHub frontend",
+      "onAutoForward": "openPreview"
+    },
+    "8080": {
+      "label": "EventHub API",
+      "onAutoForward": "notify"
+    },
+    "4173": {
+      "label": "EventHub preview",
+      "onAutoForward": "silent"
+    }
+  },
+  "postCreateCommand": "chmod +x mvnw scripts/*.sh && npm --prefix frontend install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Vue.volar",
+        "vscjava.vscode-java-pack"
+      ],
+      "settings": {
+        "java.configuration.updateBuildConfiguration": "automatic"
+      }
+    }
+  }
+}
