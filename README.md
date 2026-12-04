@@ -254,6 +254,14 @@ bash .devcontainer/setup.sh
 ./scripts/codespace.sh
 ```
 
+Se o PostgreSQL nao iniciar, veja o log `.local/postgres.log`. Para recriar o cluster local
+do zero (os dados de demonstracao sao recriados pelo Flyway):
+
+```bash
+rm -rf .local/pgdata
+./scripts/codespace.sh
+```
+
 ### 6. Build completo do backend
 
 ```bash
