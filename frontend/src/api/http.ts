@@ -83,5 +83,8 @@ export function apiErrorMessage(error: unknown): string {
       return data.message
     }
   }
+  if (axios.isAxiosError(error) && error.response) {
+    return `Resposta inesperada do servidor (HTTP ${error.response.status}).`
+  }
   return 'Ocorreu um erro inesperado.'
 }

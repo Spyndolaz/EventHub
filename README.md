@@ -232,6 +232,10 @@ Quando a API responde em `/api/v1/health`, a aplicacao fica pronta. O PostgreSQL
 container em `127.0.0.1:55432` (usuario `postgres`, sem senha), com os dados em `.local/pgdata`,
 e e iniciado automaticamente ao abrir o Codespace.
 
+O CORS da API ja libera os dominios de port forwarding do Codespaces
+(`https://*.app.github.dev`), necessarios porque o proxy do Vite repassa o cabecalho `Origin`
+do navegador para o backend.
+
 Se a porta **5173** mostrar "demorando para responder" ou **502**, aguarde alguns segundos e
 recarregue: o Vite ja esta de pe e o aviso normalmente e o navegador tentando antes do tunel do
 Codespaces ficar pronto. Confirmar no terminal que aparece `Local: http://localhost:5173/`.
