@@ -7,6 +7,7 @@ import { useToastStore } from '@/stores/toasts'
 import ModalDialog from '@/components/ModalDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
 const toasts = useToastStore()
 
@@ -105,13 +106,17 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
-        <h1>Inscricoes</h1>
+        <span class="kicker">lista de presença</span>
+        <h1>Inscrições</h1>
         <p>
           {{ inscricoes.filter((i) => i.status === 'ATIVA').length }} ativa(s) ·
           {{ inscricoes.filter((i) => i.status === 'CANCELADA').length }} cancelada(s)
         </p>
       </div>
-      <button class="btn btn-primary" @click="openCreate">+ Nova inscricao</button>
+      <button class="btn btn-primary" @click="openCreate">
+        <Icon name="plus" :size="16" />
+        Nova inscrição
+      </button>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -129,8 +134,8 @@ onMounted(load)
       <div v-if="loading" class="card-body muted">Carregando inscricoes...</div>
       <EmptyState
         v-else-if="inscricoesFiltradas.length === 0"
-        icon="✎"
-        title="Nenhuma inscricao encontrada"
+        icon="ticket"
+        title="Nenhuma inscrição encontrada"
         description="Cadastre participantes em eventos abertos."
       />
       <div v-else class="table-wrap">
@@ -139,9 +144,9 @@ onMounted(load)
             <tr>
               <th>Participante</th>
               <th>Evento</th>
-              <th>Data da inscricao</th>
+              <th>Data da inscrição</th>
               <th>Status</th>
-              <th>Acoes</th>
+              <th>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -175,10 +180,10 @@ onMounted(load)
       </div>
     </div>
 
-    <ModalDialog v-if="showForm" title="Nova inscricao" @close="showForm = false">
+    <ModalDialog v-if="showForm" title="Nova inscrição" eyebrow="credenciamento" @close="showForm = false">
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>
       <div class="alert alert-info">
-        Se o participante ja possuir uma inscricao cancelada neste evento, ela sera reativada.
+        Se o participante já possuir uma inscrição cancelada neste evento, ela será reativada.
       </div>
       <form id="inscricao-form" @submit.prevent="submit">
         <div class="field" style="margin-bottom: 14px">

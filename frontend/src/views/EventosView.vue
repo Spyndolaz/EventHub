@@ -14,6 +14,7 @@ import { useToastStore } from '@/stores/toasts'
 import ModalDialog from '@/components/ModalDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const toasts = useToastStore()
@@ -215,10 +216,14 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
+        <span class="kicker">programação</span>
         <h1>Eventos</h1>
         <p>{{ eventos.length }} evento(s) · {{ totalAtivos }} aberto(s)</p>
       </div>
-      <button class="btn btn-primary" @click="openCreate">+ Novo evento</button>
+      <button class="btn btn-primary" @click="openCreate">
+        <Icon name="plus" :size="16" />
+        Novo evento
+      </button>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -249,7 +254,7 @@ onMounted(load)
       <div v-if="loading" class="card-body muted">Carregando eventos...</div>
       <EmptyState
         v-else-if="eventos.length === 0"
-        icon="📅"
+        icon="calendar"
         title="Nenhum evento encontrado"
         description="Ajuste os filtros ou cadastre o primeiro evento."
       />
@@ -260,9 +265,9 @@ onMounted(load)
               <th>Evento</th>
               <th>Data</th>
               <th>Categoria / Local</th>
-              <th>Ocupacao</th>
+              <th>Ocupação</th>
               <th>Status</th>
-              <th style="width: 220px">Acoes</th>
+              <th style="width: 220px">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -317,11 +322,12 @@ onMounted(load)
                   </button>
                   <button
                     v-if="auth.isAdmin"
-                    class="btn btn-ghost btn-sm"
+                    class="btn btn-ghost btn-sm btn-icon"
                     title="Excluir"
+                    aria-label="Excluir evento"
                     @click="excluir(evento)"
                   >
-                    🗑
+                    <Icon name="trash" :size="15" />
                   </button>
                 </div>
               </td>
@@ -334,6 +340,7 @@ onMounted(load)
     <ModalDialog
       v-if="showForm"
       :title="editingId ? 'Editar evento' : 'Novo evento'"
+      eyebrow="agenda"
       @close="showForm = false"
     >
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>

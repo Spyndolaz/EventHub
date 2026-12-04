@@ -33,8 +33,9 @@ http.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       storeToken(null)
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
+      const loginPath = `${import.meta.env.BASE_URL}login`
+      if (!window.location.pathname.startsWith(loginPath)) {
+        window.location.assign(loginPath)
       }
     }
     return Promise.reject(error)

@@ -134,7 +134,32 @@ npm install
 npm run dev
 ```
 
-O Vite sobe em `http://localhost:5173` e encaminha `/api` para `http://localhost:8080`.
+O Vite sobe em `http://localhost:5173` (e também aceita conexões pelo IP da máquina) e
+encaminha `/api` para `http://localhost:8080`.
+
+O `frontend/.env` controla portas, host, base path e destino do backend:
+
+```env
+VITE_API_BASE_URL=/api/v1
+VITE_API_PROXY_TARGET=http://localhost:8080
+VITE_PORT=5173
+VITE_PREVIEW_PORT=4173
+VITE_HOST=0.0.0.0
+VITE_BASE_PATH=/
+```
+
+Cenários comuns:
+
+| Cenário | Ajuste |
+| --- | --- |
+| Backend em outra máquina/porta | `VITE_API_PROXY_TARGET=http://192.168.0.10:8080` |
+| Frontend em outra porta | `VITE_PORT=5174` (o proxy acompanha automaticamente) |
+| Acesso pela rede/plataforma | `VITE_HOST=0.0.0.0` e libere a porta no firewall |
+| Deploy em subpasta | `VITE_BASE_PATH=/eventhub/` |
+| API sem proxy | `VITE_API_BASE_URL=http://192.168.0.10:8080/api/v1` |
+
+Para testar o build de produção localmente, `npm run preview` usa a porta `4173` e o mesmo
+proxy configurado para `/api`.
 
 Para build de producao:
 
@@ -160,13 +185,25 @@ Os arquivos finais ficam em `frontend/dist`.
 | `DB_PASSWORD` | vazio | Senha do banco |
 | `JWT_SECRET` | segredo de desenvolvimento | Chave HMAC (minimo 32 caracteres) |
 | `JWT_EXPIRATION_MINUTES` | `120` | Validade do token |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,...` | Origens permitidas |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,...` | Origens exatas permitidas (produção) |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:*,...` | Padrões de origem para desenvolvimento (qualquer porta local) |
 | `APP_ADMIN_USERNAME` | `admin` | Usuario administrador |
 | `APP_ADMIN_PASSWORD` | `admin123` | Senha do administrador |
 | `APP_ORGANIZADOR_USERNAME` | `organizador` | Usuario organizador |
 | `APP_ORGANIZADOR_PASSWORD` | `org123` | Senha do organizador |
 
 > **Producao**: troque `JWT_SECRET` e as credenciais de demonstracao. Nunca versione o `.env`.
+
+Variaveis do frontend (`frontend/.env`):
+
+| Variavel | Padrao | Descricao |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `/api/v1` | Caminho da API usado pelo navegador |
+| `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Destino do proxy do Vite (dev e preview) |
+| `VITE_PORT` | `5173` | Porta do servidor de desenvolvimento |
+| `VITE_PREVIEW_PORT` | `4173` | Porta do `npm run preview` |
+| `VITE_HOST` | `0.0.0.0` | Interface de escuta (rede/plataforma) |
+| `VITE_BASE_PATH` | `/` | Subpasta pública do app |
 
 ## API REST
 

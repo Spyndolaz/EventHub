@@ -3,10 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { dashboardApi } from '@/api'
 import { apiErrorMessage } from '@/api/http'
 import type { Dashboard } from '@/types'
+import { useAuthStore } from '@/stores/auth'
 import StatCard from '@/components/StatCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
+const auth = useAuthStore()
 const dashboard = ref<Dashboard | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -23,6 +26,13 @@ const maxParticipantes = computed(() => {
 
 const mesLabel = (mes: number) =>
   new Date(2020, mes - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
+
+const saudacao = computed(() => {
+  const hora = new Date().getHours()
+  if (hora < 12) return 'Bom dia'
+  if (hora < 18) return 'Boa tarde'
+  return 'Boa noite'
+})
 
 async function load() {
   loading.value = true
@@ -43,96 +53,113 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
-        <h1>Dashboard</h1>
-        <p>Visao geral dos eventos e inscricoes da plataforma.</p>
+        <span class="kicker">painel de operação</span>
+        <h1>{{ saudacao }}, {{ auth.displayName }}</h1>
+        <p>O pulso dos seus encontros, em um só lugar.</p>
       </div>
-      <button class="btn btn-secondary" :disabled="loading" @click="load">↻ Atualizar</button>
+      <button class="btn btn-secondary" :disabled="loading" @click="load">
+        <Icon name="refresh" :size="15" />
+        Atualizar
+      </button>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
-    <div v-if="loading" class="card card-body muted">Carregando indicadores...</div>
+    <div v-if="loading" class="card card-body muted">Abrindo a agenda…</div>
 
     <template v-else-if="dashboard">
       <div class="grid stats">
-        <StatCard label="Eventos" :value="dashboard.totalEventos" icon="◈" hint="Total cadastrado" />
         <StatCard
-          label="Participantes"
-          :value="dashboard.totalParticipantes"
-          icon="☺"
-          tone="success"
+          label="Eventos"
+          :value="dashboard.totalEventos"
+          icon="calendar"
           hint="Total cadastrado"
         />
         <StatCard
-          label="Inscricoes ativas"
-          :value="dashboard.totalInscricoesAtivas"
-          icon="✓"
+          label="Participantes"
+          :value="dashboard.totalParticipantes"
+          icon="users"
           tone="success"
-          hint="Consideradas em vagas"
+          hint="Pessoas na base"
         />
         <StatCard
-          label="Inscricoes canceladas"
+          label="Inscrições ativas"
+          :value="dashboard.totalInscricoesAtivas"
+          icon="ticket"
+          tone="warning"
+          hint="Ocupam vagas"
+        />
+        <StatCard
+          label="Canceladas"
           :value="dashboard.totalInscricoesCanceladas"
-          icon="✕"
+          icon="close"
           tone="danger"
-          hint="Nao ocupam vagas"
+          hint="Não ocupam vagas"
         />
       </div>
 
-      <div class="two-col" style="margin-top: 18px">
+      <div class="two-col" style="margin-top: 20px">
         <div class="card">
           <div class="card-header">
-            <h2>Inscricoes por mes</h2>
+            <div>
+              <span class="kicker">ritmo do ano</span>
+              <h2>Inscrições por mês</h2>
+            </div>
             <span class="chip"><strong>{{ dashboard.totalInscricoes }}</strong> total</span>
           </div>
           <div class="card-body">
             <EmptyState
               v-if="dashboard.inscricoesPorMes.length === 0"
-              icon="📈"
-              title="Sem inscricoes registradas"
-              description="Os dados aparecem aqui assim que houver inscricoes."
+              icon="chart"
+              title="Ainda sem inscrições"
+              description="O gráfico ganha vida assim que a primeira inscrição chegar."
             />
-            <div v-else style="display: flex; flex-direction: column; gap: 14px">
+            <div v-else class="chart">
               <div
                 v-for="item in dashboard.inscricoesPorMes"
                 :key="`${item.ano}-${item.mes}`"
-                style="display: flex; align-items: center; gap: 12px"
+                class="chart-row"
               >
-                <span class="cell-sub" style="width: 70px">
-                  {{ mesLabel(item.mes) }}/{{ item.ano }}
+                <span class="chart-label">
+                  <strong>{{ mesLabel(item.mes) }}</strong>
+                  <small>{{ String(item.ano).slice(2) }}</small>
                 </span>
-                <div class="progress" style="flex: 1">
+                <div class="chart-track">
                   <span
-                    :style="{
-                      width: `${(item.totalInscricoes / maxMonth) * 100}%`
-                    }"
+                    class="chart-fill"
+                    :style="{ width: `${(item.totalInscricoes / maxMonth) * 100}%` }"
                   />
                 </div>
-                <span class="cell-sub" style="width: 96px; text-align: right">
-                  {{ item.inscricoesAtivas }} ativas / {{ item.totalInscricoes }}
+                <span class="chart-value">
+                  {{ item.inscricoesAtivas }}<em>/{{ item.totalInscricoes }}</em>
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="ticket popular">
           <div class="card-header">
-            <h2>Evento mais popular</h2>
+            <div>
+              <span class="kicker">em destaque</span>
+              <h2>Evento mais popular</h2>
+            </div>
+            <Icon name="trophy" :size="20" />
           </div>
           <div class="card-body">
             <EmptyState
               v-if="!dashboard.eventoMaisPopular"
-              icon="🏆"
+              icon="trophy"
               title="Sem dados ainda"
-              description="Nenhuma inscricao ativa registrada."
+              description="Nenhuma inscrição ativa registrada."
             />
             <div v-else>
-              <div style="display: flex; justify-content: space-between; gap: 10px; align-items: start">
+              <div class="popular-head">
                 <div>
-                  <h3>{{ dashboard.eventoMaisPopular.nome }}</h3>
+                  <h3 class="popular-title">{{ dashboard.eventoMaisPopular.nome }}</h3>
                   <p class="cell-sub">
-                    {{ dashboard.eventoMaisPopular.data }} as
+                    <Icon name="calendar" :size="13" />
+                    {{ dashboard.eventoMaisPopular.data.split('-').reverse().join('/') }} ·
                     {{ dashboard.eventoMaisPopular.horario?.slice(0, 5) }}
                   </p>
                 </div>
@@ -141,7 +168,19 @@ onMounted(load)
                   :motivo="dashboard.eventoMaisPopular.motivoFechamento"
                 />
               </div>
-              <div class="progress" style="margin: 16px 0 8px">
+
+              <div class="ticket-divider" />
+
+              <div class="popular-numbers">
+                <div>
+                  <span class="popular-number">{{ dashboard.eventoMaisPopular.inscricoesAtivas }}</span>
+                  <span class="cell-sub">confirmados</span>
+                </div>
+                <div class="popular-capacity">
+                  de {{ dashboard.eventoMaisPopular.limiteParticipantes }} vagas
+                </div>
+              </div>
+              <div class="progress" style="margin-top: 10px">
                 <span
                   :style="{
                     width: `${
@@ -152,34 +191,37 @@ onMounted(load)
                   }"
                 />
               </div>
-              <p class="cell-sub">
-                {{ dashboard.eventoMaisPopular.inscricoesAtivas }} inscricoes ativas de
-                {{ dashboard.eventoMaisPopular.limiteParticipantes }} vagas
-              </p>
-            </div>
 
-            <hr style="border: none; border-top: 1px solid var(--border); margin: 18px 0" />
+              <div class="ticket-divider" />
 
-            <span class="label muted" style="font-size: 0.78rem">Categoria mais utilizada</span>
-            <div style="margin-top: 6px">
-              <span v-if="dashboard.categoriaMaisUtilizada" class="chip">
-                <strong>{{ dashboard.categoriaMaisUtilizada.nome }}</strong>
-              </span>
-              <span v-else class="muted">Sem categorias cadastradas</span>
+              <span class="label-muted">Categoria mais utilizada</span>
+              <div style="margin-top: 7px">
+                <span v-if="dashboard.categoriaMaisUtilizada" class="chip chip-strong">
+                  <Icon name="tag" :size="13" />
+                  <strong>{{ dashboard.categoriaMaisUtilizada.nome }}</strong>
+                </span>
+                <span v-else class="muted">Sem categorias cadastradas</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="two-col" style="margin-top: 18px">
+      <div class="two-col" style="margin-top: 20px">
         <div class="card">
           <div class="card-header">
-            <h2>Proximos eventos</h2>
-            <router-link class="btn btn-ghost btn-sm" to="/eventos">Ver todos</router-link>
+            <div>
+              <span class="kicker">na agenda</span>
+              <h2>Próximos eventos</h2>
+            </div>
+            <router-link class="btn btn-ghost btn-sm" to="/eventos">
+              Ver todos
+              <Icon name="arrow" :size="14" />
+            </router-link>
           </div>
           <EmptyState
             v-if="dashboard.eventosFuturos.length === 0"
-            icon="📅"
+            icon="calendar"
             title="Nenhum evento futuro"
           />
           <div v-else class="list">
@@ -189,15 +231,13 @@ onMounted(load)
               class="list-item"
             >
               <div class="date-box">
-                <div>
-                  <strong>{{ evento.data.slice(8, 10) }}</strong>
-                  <br />
-                  <span>{{ mesLabel(Number(evento.data.slice(5, 7))) }}</span>
-                </div>
+                <strong>{{ evento.data.slice(8, 10) }}</strong>
+                <span>{{ mesLabel(Number(evento.data.slice(5, 7))) }}</span>
               </div>
               <div class="grow">
                 <div class="cell-title">{{ evento.nome }}</div>
                 <div class="cell-sub">
+                  <Icon name="pin" :size="12" />
                   {{ evento.local.nome }} · {{ evento.local.cidade }} ·
                   {{ evento.inscricoesAtivas }}/{{ evento.limiteParticipantes }} vagas
                 </div>
@@ -209,20 +249,23 @@ onMounted(load)
 
         <div class="card">
           <div class="card-header">
-            <h2>Participacao por evento</h2>
+            <div>
+              <span class="kicker">quem comparece</span>
+              <h2>Participação por evento</h2>
+            </div>
           </div>
           <EmptyState
             v-if="dashboard.participantesPorEvento.length === 0"
-            icon="👥"
+            icon="users"
             title="Sem participantes"
           />
-          <div v-else class="card-body" style="display: flex; flex-direction: column; gap: 14px">
+          <div v-else class="card-body ranking">
             <div v-for="item in dashboard.participantesPorEvento.slice(0, 6)" :key="item.idEvento">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 6px">
+              <div class="ranking-head">
                 <span class="cell-sub">{{ item.nomeEvento }}</span>
-                <strong style="font-size: 0.82rem">{{ item.quantidadeParticipantes }}</strong>
+                <strong>{{ item.quantidadeParticipantes }}</strong>
               </div>
-              <div class="progress">
+              <div class="progress progress-thin">
                 <span
                   :style="{
                     width: `${(item.quantidadeParticipantes / maxParticipantes) * 100}%`
@@ -234,24 +277,26 @@ onMounted(load)
         </div>
       </div>
 
-      <div class="card" style="margin-top: 18px">
+      <div class="card" style="margin-top: 20px">
         <div class="card-header">
-          <h2>Eventos de hoje</h2>
-          <span class="chip">{{ dashboard.eventosHoje.length }}</span>
+          <div>
+            <span class="kicker">acontece hoje</span>
+            <h2>Eventos de hoje</h2>
+          </div>
+          <span class="chip"><strong>{{ dashboard.eventosHoje.length }}</strong></span>
         </div>
         <EmptyState
           v-if="dashboard.eventosHoje.length === 0"
-          icon="🗓️"
+          icon="clock"
           title="Nenhum evento hoje"
-          description="Aproveite para revisar os proximos eventos."
+          description="Aproveite para revisar os próximos encontros."
         />
         <div v-else class="list">
           <div v-for="evento in dashboard.eventosHoje" :key="evento.id" class="list-item">
+            <div class="time-chip">{{ evento.horario?.slice(0, 5) }}</div>
             <div class="grow">
               <div class="cell-title">{{ evento.nome }}</div>
-              <div class="cell-sub">
-                {{ evento.horario?.slice(0, 5) }} · {{ evento.local.nome }}
-              </div>
+              <div class="cell-sub">{{ evento.local.nome }} · {{ evento.local.cidade }}</div>
             </div>
             <StatusBadge :status="evento.status" :motivo="evento.motivoFechamento" />
           </div>

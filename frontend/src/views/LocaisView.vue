@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toasts'
 import ModalDialog from '@/components/ModalDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const toasts = useToastStore()
@@ -110,17 +111,21 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
+        <span class="kicker">onde acontece</span>
         <h1>Locais</h1>
         <p>{{ locais.length }} local(is) cadastrado(s).</p>
       </div>
-      <button v-if="auth.isAdmin" class="btn btn-primary" @click="openCreate">+ Novo local</button>
+      <button v-if="auth.isAdmin" class="btn btn-primary" @click="openCreate">
+        <Icon name="plus" :size="16" />
+        Novo local
+      </button>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
     <div class="card">
       <div v-if="loading" class="card-body muted">Carregando locais...</div>
-      <EmptyState v-else-if="locais.length === 0" icon="⌂" title="Nenhum local cadastrado" />
+      <EmptyState v-else-if="locais.length === 0" icon="pin" title="Nenhum local cadastrado" />
       <div v-else class="table-wrap">
         <table>
           <thead>
@@ -129,7 +134,7 @@ onMounted(load)
               <th>Cidade</th>
               <th>Endereco</th>
               <th>Capacidade</th>
-              <th v-if="auth.isAdmin" style="width: 180px">Acoes</th>
+              <th v-if="auth.isAdmin" style="width: 180px">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -155,6 +160,7 @@ onMounted(load)
     <ModalDialog
       v-if="showForm"
       :title="editingId ? 'Editar local' : 'Novo local'"
+      eyebrow="endereço"
       @close="showForm = false"
     >
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>

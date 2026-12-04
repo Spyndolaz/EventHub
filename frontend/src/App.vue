@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ToastsHost from '@/components/ToastsHost.vue'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -11,6 +12,13 @@ const menuOpen = ref(false)
 
 const isLogin = computed(() => route.name === 'login')
 const pageTitle = computed(() => String(route.meta.title ?? 'EventHub'))
+const todayLabel = computed(() =>
+  new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long'
+  })
+)
 
 watch(
   () => route.fullPath,
@@ -31,35 +39,47 @@ function logout() {
     <div v-if="menuOpen" class="scrim" @click="menuOpen = false" />
     <aside class="sidebar" :class="{ open: menuOpen }">
       <div class="brand">
-        <span class="brand-logo">EH</span>
-        <div>
+        <span class="brand-mark">EH</span>
+        <div class="brand-copy">
           <div class="brand-name">EventHub</div>
-          <div class="brand-sub">Gestao de eventos</div>
+          <div class="brand-sub">casa de eventos</div>
         </div>
       </div>
 
       <nav class="nav">
+        <span class="nav-label">Operacao</span>
         <router-link class="nav-link" to="/">
-          <span class="icon">◫</span> Dashboard
+          <Icon name="dashboard" :size="18" />
+          <span>Painel</span>
         </router-link>
         <router-link class="nav-link" to="/eventos">
-          <span class="icon">◈</span> Eventos
+          <Icon name="calendar" :size="18" />
+          <span>Eventos</span>
         </router-link>
         <router-link class="nav-link" to="/inscricoes">
-          <span class="icon">✎</span> Inscricoes
+          <Icon name="ticket" :size="18" />
+          <span>Inscricoes</span>
         </router-link>
 
-        <div class="nav-label">Cadastros</div>
+        <span class="nav-label">Cadastros</span>
         <router-link class="nav-link" to="/participantes">
-          <span class="icon">☺</span> Participantes
+          <Icon name="users" :size="18" />
+          <span>Participantes</span>
         </router-link>
         <router-link class="nav-link" to="/categorias">
-          <span class="icon">◇</span> Categorias
+          <Icon name="tag" :size="18" />
+          <span>Categorias</span>
         </router-link>
         <router-link class="nav-link" to="/locais">
-          <span class="icon">⌂</span> Locais
+          <Icon name="pin" :size="18" />
+          <span>Locais</span>
         </router-link>
       </nav>
+
+      <div class="sidebar-note">
+        <Icon name="spark" :size="16" />
+        <span>Feito para encontros que merecem acontecer.</span>
+      </div>
 
       <div class="sidebar-footer">
         <span class="avatar">{{ auth.displayName.slice(0, 1) || 'U' }}</span>
@@ -67,21 +87,35 @@ function logout() {
           <strong>{{ auth.displayName }}</strong>
           <span>{{ auth.isAdmin ? 'Administrador' : 'Organizador' }}</span>
         </div>
-        <button class="btn btn-ghost btn-icon btn-sm" style="color: #b9bdd4" title="Sair" @click="logout">
-          ⏻
+        <button class="btn-icon sidebar-logout" type="button" aria-label="Sair" @click="logout">
+          <Icon name="logout" :size="18" />
         </button>
       </div>
     </aside>
 
     <div class="main">
       <header class="topbar">
-        <button class="btn btn-secondary btn-icon menu-toggle" @click="menuOpen = true">☰</button>
-        <span class="topbar-title">{{ pageTitle }}</span>
-        <div style="flex: 1" />
-        <span class="badge" :class="auth.isAdmin ? 'badge-aberto' : 'badge-neutral'">
-          {{ auth.isAdmin ? 'ADMIN' : 'ORGANIZADOR' }}
-        </span>
-        <button class="btn btn-secondary btn-sm" @click="logout">Sair</button>
+        <button
+          class="btn btn-secondary btn-icon menu-toggle"
+          type="button"
+          aria-label="Abrir menu"
+          @click="menuOpen = true"
+        >
+          <Icon name="menu" :size="20" />
+        </button>
+        <div class="topbar-copy">
+          <span class="topbar-title">{{ pageTitle }}</span>
+          <span class="topbar-date">{{ todayLabel }}</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge" :class="auth.isAdmin ? 'badge-aberto' : 'badge-neutral'">
+            {{ auth.isAdmin ? 'Admin' : 'Organizador' }}
+          </span>
+          <button class="btn btn-secondary btn-sm" type="button" @click="logout">
+            <Icon name="logout" :size="15" />
+            Sair
+          </button>
+        </div>
       </header>
 
       <main class="content">

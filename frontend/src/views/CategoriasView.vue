@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toasts'
 import ModalDialog from '@/components/ModalDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const toasts = useToastStore()
@@ -95,11 +96,13 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
+        <span class="kicker">organização</span>
         <h1>Categorias</h1>
         <p>{{ categorias.length }} categoria(s) cadastrada(s).</p>
       </div>
       <button v-if="auth.isAdmin" class="btn btn-primary" @click="openCreate">
-        + Nova categoria
+        <Icon name="plus" :size="16" />
+        Nova categoria
       </button>
     </div>
 
@@ -109,7 +112,7 @@ onMounted(load)
       <div v-if="loading" class="card-body muted">Carregando categorias...</div>
       <EmptyState
         v-else-if="categorias.length === 0"
-        icon="◇"
+        icon="tag"
         title="Nenhuma categoria cadastrada"
       />
       <div v-else class="table-wrap">
@@ -118,7 +121,7 @@ onMounted(load)
             <tr>
               <th>Nome</th>
               <th>Descricao</th>
-              <th v-if="auth.isAdmin" style="width: 180px">Acoes</th>
+              <th v-if="auth.isAdmin" style="width: 180px">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -144,6 +147,7 @@ onMounted(load)
     <ModalDialog
       v-if="showForm"
       :title="editingId ? 'Editar categoria' : 'Nova categoria'"
+      eyebrow="organização"
       @close="showForm = false"
     >
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>

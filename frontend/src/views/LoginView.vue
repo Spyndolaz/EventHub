@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/api/http'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -32,28 +33,53 @@ function fill(user: string, pass: string) {
 <template>
   <div class="login-page">
     <section class="login-hero">
-      <span class="brand-logo" style="width: 44px; height: 44px">EH</span>
-      <h1>Organize eventos com clareza e controle.</h1>
+      <div class="hero-brand">
+        <span class="brand-mark">EH</span>
+        <div>
+          <div class="brand-name">EventHub</div>
+          <div class="brand-sub">casa de eventos</div>
+        </div>
+      </div>
+
+      <span class="hero-stamp">desde 2026 · encontros memoráveis</span>
+
+      <h1>Encontros que<br /><em>ficam na memória.</em></h1>
       <p>
-        Centralize eventos, participantes e inscricoes em um painel unico, com regras de
-        lotacao, status e indicadores em tempo real.
+        Uma casa para organizar eventos, receber pessoas e acompanhar cada detalhe —
+        da primeira inscrição ao último brinde.
       </p>
+
       <div class="features">
-        <span>✓ Controle automatico de vagas e lotacao</span>
-        <span>✓ Dashboard com eventos populares e inscricoes por mes</span>
-        <span>✓ Perfis de acesso para administradores e organizadores</span>
+        <span><Icon name="ticket" :size="16" /> Controle automático de vagas e lotação</span>
+        <span><Icon name="chart" :size="16" /> Painel com ritmo de inscrições e destaques</span>
+        <span><Icon name="user" :size="16" /> Acessos separados para admin e organizador</span>
+      </div>
+
+      <div class="hero-ticket">
+        <div class="ticket-top">
+          <span>admita um</span>
+          <span>nº 0026</span>
+        </div>
+        <strong>Workshop de Spring Boot</strong>
+        <small>quinta, 09 de abril · 19h00 · Centro Cultural</small>
+        <div class="ticket-dash" />
+        <div class="ticket-top">
+          <span>ENTRADA</span>
+          <span>· CORTESIA ·</span>
+        </div>
       </div>
     </section>
 
     <section class="login-panel">
       <form class="login-card" @submit.prevent="submit">
-        <h2>Bem-vindo de volta</h2>
-        <p class="muted">Entre com suas credenciais para acessar o painel.</p>
+        <span class="kicker">bem-vindo de volta</span>
+        <h2>Entre na casa.</h2>
+        <p class="muted">Use suas credenciais para abrir a agenda de eventos.</p>
 
         <div v-if="error" class="alert alert-error">{{ error }}</div>
 
         <div class="field">
-          <label for="username">Usuario</label>
+          <label for="username">Usuário</label>
           <input id="username" v-model="username" autocomplete="username" required />
         </div>
         <div class="field">
@@ -67,22 +93,23 @@ function fill(user: string, pass: string) {
           />
         </div>
 
-        <button class="btn btn-primary" type="submit" :disabled="auth.loading">
-          {{ auth.loading ? 'Entrando...' : 'Entrar' }}
+        <button class="btn btn-primary login-submit" type="submit" :disabled="auth.loading">
+          {{ auth.loading ? 'Abrindo…' : 'Entrar' }}
+          <Icon v-if="!auth.loading" name="arrow" :size="16" />
         </button>
 
         <div class="demo-box">
-          <strong>Contas de demonstracao</strong><br />
-          <button type="button" class="btn btn-ghost btn-sm" @click="fill('admin', 'admin123')">
-            <code>admin / admin123</code>
-          </button>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            @click="fill('organizador', 'org123')"
-          >
-            <code>organizador / org123</code>
-          </button>
+          <strong>Contas de demonstração</strong>
+          <div class="demo-options">
+            <button type="button" class="demo-pill" @click="fill('admin', 'admin123')">
+              <span>Admin</span>
+              <code>admin / admin123</code>
+            </button>
+            <button type="button" class="demo-pill" @click="fill('organizador', 'org123')">
+              <span>Organizador</span>
+              <code>organizador / org123</code>
+            </button>
+          </div>
         </div>
       </form>
     </section>

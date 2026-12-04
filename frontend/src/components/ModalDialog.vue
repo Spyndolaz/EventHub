@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
+
 defineProps<{
   title: string
   size?: 'sm' | 'md'
+  eyebrow?: string
 }>()
 
 const emit = defineEmits<{
@@ -13,9 +16,12 @@ const emit = defineEmits<{
   <div class="modal-backdrop" @click.self="emit('close')">
     <div class="modal" :class="size ?? 'md'">
       <div class="modal-header">
-        <h3>{{ title }}</h3>
-        <button class="btn btn-ghost btn-icon" type="button" @click="emit('close')">
-          &#10005;
+        <div>
+          <span v-if="eyebrow" class="kicker">{{ eyebrow }}</span>
+          <h3>{{ title }}</h3>
+        </div>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Fechar" @click="emit('close')">
+          <Icon name="close" :size="18" />
         </button>
       </div>
       <div class="modal-body">

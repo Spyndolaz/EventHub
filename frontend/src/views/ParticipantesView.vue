@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toasts'
 import ModalDialog from '@/components/ModalDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import Icon from '@/components/Icon.vue'
 
 const auth = useAuthStore()
 const toasts = useToastStore()
@@ -151,11 +152,13 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
+        <span class="kicker">quem chega junto</span>
         <h1>Participantes</h1>
         <p>{{ participantes.length }} pessoa(s) cadastrada(s).</p>
       </div>
       <button v-if="auth.isAdmin" class="btn btn-primary" @click="openCreate">
-        + Novo participante
+        <Icon name="plus" :size="16" />
+        Novo participante
       </button>
     </div>
 
@@ -170,7 +173,7 @@ onMounted(load)
       <div v-if="loading" class="card-body muted">Carregando participantes...</div>
       <EmptyState
         v-else-if="filtrados.length === 0"
-        icon="☺"
+        icon="users"
         title="Nenhum participante encontrado"
       />
       <div v-else class="table-wrap">
@@ -181,7 +184,7 @@ onMounted(load)
               <th>CPF</th>
               <th>E-mail</th>
               <th>Telefone</th>
-              <th v-if="auth.isAdmin">Acoes</th>
+              <th v-if="auth.isAdmin">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -216,6 +219,7 @@ onMounted(load)
     <ModalDialog
       v-if="showForm"
       :title="editingId ? 'Editar participante' : 'Novo participante'"
+      eyebrow="cadastro"
       @close="showForm = false"
     >
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>
