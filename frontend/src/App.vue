@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { healthApi } from '@/api'
+import { markServerOnline, serverChecking, serverOffline } from '@/api/connection'
 import ToastsHost from '@/components/ToastsHost.vue'
 import Icon from '@/components/Icon.vue'
 
@@ -31,9 +33,37 @@ function logout() {
   auth.logout()
   router.push({ name: 'login' })
 }
+
+async function retryConnection() {
+  if (serverChecking.value) return
+  serverChecking.value = true
+  try {
+    await healthApi.check()
+    markServerOnline()
+    window.location.reload()
+  } catch {
+    // O interceptor ja marca o servidor como indisponivel.
+  } finally {
+    serverChecking.value = false
+  }
+}
 </script>
 
 <template>
+  <div v-if="serverOffline" class="server-banner" role="alert">
+    <span class="server-banner-mark">
+      <Icon name="alert" :size="18" />
+    </span>
+    <div class="server-banner-copy">
+      <strong>Servidor indisponível</strong>
+      <span>Não foi possível falar com a API. Verifique se o backend está rodando.</span>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" :disabled="serverChecking" @click="retryConnection">
+      <Icon name="refresh" :size="14" />
+      {{ serverChecking ? 'Testando…' : 'Tentar novamente' }}
+    </button>
+  </div>
+
   <router-view v-if="isLogin" />
   <div v-else class="shell">
     <div v-if="menuOpen" class="scrim" @click="menuOpen = false" />
@@ -47,7 +77,7 @@ function logout() {
       </div>
 
       <nav class="nav">
-        <span class="nav-label">Operacao</span>
+        <span class="nav-label">Operação</span>
         <router-link class="nav-link" to="/">
           <Icon name="dashboard" :size="18" />
           <span>Painel</span>
@@ -58,7 +88,7 @@ function logout() {
         </router-link>
         <router-link class="nav-link" to="/inscricoes">
           <Icon name="ticket" :size="18" />
-          <span>Inscricoes</span>
+          <span>Inscrições</span>
         </router-link>
 
         <span class="nav-label">Cadastros</span>

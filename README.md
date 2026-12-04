@@ -94,38 +94,74 @@ src/main/java/com/example/eventhub
 - PostgreSQL 13+ (testado com 18)
 - Node.js 20+ e npm (para o frontend)
 
-### 1. Banco de dados
+### 1. Inicio rapido (Windows)
 
-```sql
-CREATE DATABASE eventhub;
+```powershell
+.\scripts\dev.ps1
 ```
 
-As tabelas sao criadas automaticamente pelo Flyway na primeira subida.
+O script:
 
-### 2. Backend
+- inicia um **PostgreSQL proprio do projeto** em `.local/pgdata`, na porta `55432`, com usuario `postgres` e sem senha;
+- cria o banco `eventhub` se ele nao existir;
+- cria os arquivos `.env` e `frontend/.env` a partir dos exemplos, se ainda nao existirem;
+- abre o backend e o frontend em janelas separadas;
+- aguarda o backend responder antes de abrir o navegador.
 
-```bash
-# Linux/macOS
-./mvnw spring-boot:run
+URLs:
 
-# Windows
-mvnw.cmd spring-boot:run
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:8080/api/v1`
+- Health: `http://localhost:8080/api/v1/health`
+- Swagger: `http://localhost:8080/swagger-ui.html`
+
+Para encerrar tudo:
+
+```powershell
+.\scripts\stop-dev.ps1
 ```
 
-Para carregar os dados de demonstracao:
+### 2. Banco de dados
+
+O fluxo padrao nao usa o PostgreSQL do sistema e nao precisa de senha. O cluster fica em
+`.local/pgdata` (ignorado pelo Git) na porta `55432`.
+
+```powershell
+.\scripts\dev-db.ps1 start    # inicia e garante o banco eventhub
+.\scripts\dev-db.ps1 status   # mostra o estado
+.\scripts\dev-db.ps1 stop     # para o cluster do projeto
+.\scripts\dev-db.ps1 reset    # apaga e recria o cluster do zero
+```
+
+As tabelas e os dados de demonstracao sao criados pelo Flyway na primeira subida do backend
+com o perfil `dev`.
+
+Se preferir usar o PostgreSQL do sistema (normalmente na `5432`), ajuste o `.env`:
+
+```env
+DB_URL=jdbc:postgresql://localhost:5432/eventhub
+DB_USERNAME=postgres
+DB_PASSWORD=sua-senha
+```
+
+### 3. Backend
+
+```powershell
+.\scripts\backend.ps1
+```
+
+O script cria o `.env` se necessario e executa:
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-A API fica disponivel em `http://localhost:8080` e o Swagger em
-`http://localhost:8080/swagger-ui.html`.
+O Spring le o `.env` da raiz automaticamente (`spring.config.import`). Variaveis de ambiente
+reais continuam tendo prioridade sobre o arquivo. O backend sobe em `http://localhost:8080`.
 
-Se as variaveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` nao forem definidas, o padrao e
-`jdbc:postgresql://localhost:5432/eventhub`, usuario `postgres` e senha vazia. Ajuste no
-`.env` ou exporte as variaveis antes de subir.
+O endpoint `GET /api/v1/health` e o `/actuator/health` permitem verificar se a API esta no ar.
 
-### 3. Frontend
+### 4. Frontend
 
 ```bash
 cd frontend
@@ -136,6 +172,9 @@ npm run dev
 
 O Vite sobe em `http://localhost:5173` (e também aceita conexões pelo IP da máquina) e
 encaminha `/api` para `http://localhost:8080`.
+
+Se a API estiver fora do ar, o frontend mostra um aviso fixo **Servidor indisponível** com o
+botão **Tentar novamente**, que consulta `GET /api/v1/health` antes de recarregar a página.
 
 O `frontend/.env` controla portas, host, base path e destino do backend:
 
@@ -169,7 +208,7 @@ npm run build
 
 Os arquivos finais ficam em `frontend/dist`.
 
-### 4. Build completo do backend
+### 5. Build completo do backend
 
 ```bash
 ./mvnw clean verify
@@ -180,7 +219,7 @@ Os arquivos finais ficam em `frontend/dist`.
 | Variavel | Padrao | Descricao |
 | --- | --- | --- |
 | `SERVER_PORT` | `8080` | Porta do backend |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/eventhub` | URL JDBC |
+| `DB_URL` | `jdbc:postgresql://127.0.0.1:55432/eventhub` | URL JDBC do cluster local do projeto |
 | `DB_USERNAME` | `postgres` | Usuario do banco |
 | `DB_PASSWORD` | vazio | Senha do banco |
 | `JWT_SECRET` | segredo de desenvolvimento | Chave HMAC (minimo 32 caracteres) |

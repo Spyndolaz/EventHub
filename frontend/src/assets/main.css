@@ -1581,6 +1581,68 @@ tbody tr:hover {
   font-size: 0.74rem;
 }
 
+/* Server status */
+.server-banner {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: min(740px, calc(100vw - 28px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  background: #fff5ec;
+  border: 1px solid #d9a89c;
+  border-left: 4px solid var(--brick);
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 rgba(36, 28, 22, 0.12);
+}
+
+.server-banner-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--brick-soft);
+  color: var(--brick);
+  border: 1px solid #e8c4be;
+}
+
+.server-banner-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.server-banner-copy strong {
+  font-family: var(--display);
+  font-size: 1rem;
+  color: var(--brick);
+}
+
+.server-banner-copy span {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 620px) {
+  .server-banner {
+    flex-wrap: wrap;
+  }
+  .server-banner-copy {
+    flex-basis: calc(100% - 50px);
+  }
+  .server-banner .btn {
+    width: 100%;
+  }
+}
+
 /* Responsive */
 .menu-toggle {
   display: none;

@@ -34,6 +34,13 @@ export const authApi = {
   }
 }
 
+export const healthApi = {
+  async check(): Promise<{ status: string }> {
+    const { data } = await http.get<{ status: string }>('/health', { timeout: 5000 })
+    return data
+  }
+}
+
 export const categoriasApi = {
   async listar(): Promise<Categoria[]> {
     const { data } = await http.get<Categoria[]>('/categorias')

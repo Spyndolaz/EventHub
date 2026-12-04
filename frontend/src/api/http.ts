@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { ApiError } from '@/types'
+import { markServerOffline, markServerOnline } from './connection'
 
 const TOKEN_KEY = 'eventhub.token'
 
@@ -28,9 +29,31 @@ http.interceptors.request.use((config) => {
   return config
 })
 
+/**
+ * O proxy do Vite responde 500 com text/plain quando o backend esta fora do ar.
+ * Um 500 real da API responde JSON, entao a checagem nao esconde erros da aplicacao.
+ */
+export function isConnectionFailure(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false
+  if (!error.response) {
+    return error.code !== 'ECONNABORTED'
+  }
+  const contentType = String(error.response.headers?.['content-type'] ?? '')
+  return error.response.status >= 500 && !contentType.includes('json')
+}
+
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    markServerOnline()
+    return response
+  },
   (error) => {
+    if (isConnectionFailure(error)) {
+      markServerOffline()
+    } else {
+      markServerOnline()
+    }
+
     if (error.response?.status === 401) {
       storeToken(null)
       const loginPath = `${import.meta.env.BASE_URL}login`
@@ -43,6 +66,12 @@ http.interceptors.response.use(
 )
 
 export function apiErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error) && error.code === 'ECONNABORTED') {
+    return 'Tempo de requisição esgotado. Tente novamente.'
+  }
+  if (isConnectionFailure(error)) {
+    return 'Não foi possível conectar ao servidor. Verifique se o backend está rodando.'
+  }
   if (axios.isAxiosError<ApiError>(error)) {
     const data = error.response?.data
     if (data?.fieldErrors && Object.keys(data.fieldErrors).length > 0) {
@@ -52,12 +81,6 @@ export function apiErrorMessage(error: unknown): string {
     }
     if (data?.message) {
       return data.message
-    }
-    if (error.code === 'ECONNABORTED') {
-      return 'Tempo de requisicao esgotado. Tente novamente.'
-    }
-    if (!error.response) {
-      return 'Nao foi possivel conectar ao servidor.'
     }
   }
   return 'Ocorreu um erro inesperado.'
