@@ -1,6 +1,6 @@
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/java:1-17-bookworm
+    image: mcr.microsoft.com/devcontainers/java:dev-17-bookworm
     command: sleep infinity
     volumes:
       - ..:/workspaces/EventHub:cached

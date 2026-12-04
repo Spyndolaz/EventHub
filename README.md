@@ -233,6 +233,10 @@ Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
 
 > Os scripts `.ps1` sao para Windows. No Codespaces/Linux use `scripts/codespace.sh`.
 
+Se aparecer **"Java 17+ nao encontrado"** no Codespace, ele foi criado antes do devcontainer
+entrar no repositorio. Abra a Command Palette (`Ctrl+Shift+P`) e rode
+**Codespaces: Rebuild Container**. Depois execute `./scripts/codespace.sh` de novo.
+
 ### 6. Build completo do backend
 
 ```bash

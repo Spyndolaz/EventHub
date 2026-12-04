@@ -5,7 +5,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if ! command -v java >/dev/null 2>&1; then
-  echo "Java 17+ nao encontrado. Use o devcontainer do projeto ou instale o JDK." >&2
+  echo "Java 17+ nao encontrado." >&2
+  echo "No Codespaces, rode 'Codespaces: Rebuild Container' para aplicar o devcontainer." >&2
+  echo "No Windows, use .\\scripts\\dev.ps1 com o JDK 17 instalado." >&2
   exit 1
 fi
 
