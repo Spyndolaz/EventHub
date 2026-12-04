@@ -240,6 +240,11 @@ Se a porta **5173** mostrar "demorando para responder" ou **502**, aguarde algun
 recarregue: o Vite ja esta de pe e o aviso normalmente e o navegador tentando antes do tunel do
 Codespaces ficar pronto. Confirmar no terminal que aparece `Local: http://localhost:5173/`.
 
+O script encerra automaticamente instancias antigas do backend e do Vite nas portas **8080** e
+**5173** antes de subir as novas, e ao final testa o login (`admin/admin123`) imprimindo o
+status HTTP. Se aparecer `HTTP 403` no teste, o backend em execucao ainda e o antigo: pare com
+`Ctrl+C` e rode `./scripts/codespace.sh` de novo.
+
 Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
 
 > No Codespaces/Linux o terminal e `bash`: use `./scripts/codespace.sh`. Os scripts `.ps1`
