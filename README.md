@@ -242,6 +242,14 @@ entrar no repositorio. Rode `git pull`, abra a Command Palette (`Ctrl+Shift+P`) 
 Se o container continuar falhando, abra **Codespaces: View Creation Log** e verifique a
 primeira mensagem de erro do build.
 
+Se o backend encerrar antes de responder, o script mostra as ultimas linhas do erro e grava
+o log completo em `.local/backend.log`. Para preparar o PostgreSQL e o banco manualmente:
+
+```bash
+bash .devcontainer/setup.sh
+./scripts/codespace.sh
+```
+
 ### 6. Build completo do backend
 
 ```bash

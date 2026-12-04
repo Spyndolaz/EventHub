@@ -16,28 +16,47 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
-if command -v pg_isready >/dev/null 2>&1 && ! pg_isready -h localhost -q; then
-  echo "PostgreSQL nao esta rodando. Rode: bash .devcontainer/setup.sh" >&2
-  exit 1
-fi
-
 if [[ ! -x ./mvnw ]]; then
   chmod +x ./mvnw
 fi
 
+LOG_DIR="$ROOT_DIR/.local"
+BACKEND_LOG="$LOG_DIR/backend.log"
+mkdir -p "$LOG_DIR"
+
+ensure_database() {
+  if command -v psql >/dev/null 2>&1 &&
+    PGPASSWORD=postgres psql -h localhost -U postgres -d eventhub -tAc "SELECT 1" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  echo "Banco eventhub indisponivel. Preparando o PostgreSQL..."
+  bash "$ROOT_DIR/.devcontainer/setup-db.sh"
+}
+
+ensure_database
+
 backend_pid=""
 
-cleanup() {
-  if [[ -n "$backend_pid" ]] && kill -0 "$backend_pid" 2>/dev/null; then
-    kill "$backend_pid" 2>/dev/null || true
-    wait "$backend_pid" 2>/dev/null || true
+kill_backend() {
+  if [[ -z "$backend_pid" ]]; then
+    return
   fi
+  if command -v pkill >/dev/null 2>&1; then
+    pkill -TERM -P "$backend_pid" 2>/dev/null || true
+  fi
+  kill "$backend_pid" 2>/dev/null || true
+  wait "$backend_pid" 2>/dev/null || true
+}
+
+cleanup() {
+  kill_backend
 }
 
 trap cleanup EXIT INT TERM
 
 echo "Subindo o backend (perfil dev)..."
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev &
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev > >(tee "$BACKEND_LOG") 2>&1 &
 backend_pid=$!
 
 echo "Aguardando a API em http://localhost:8080 ..."
@@ -48,14 +67,18 @@ for _ in $(seq 1 120); do
     break
   fi
   if ! kill -0 "$backend_pid" 2>/dev/null; then
-    echo "O backend encerrou antes de responder. Veja o log acima." >&2
+    echo "O backend encerrou antes de responder." >&2
+    echo "Ultimas linhas do log ($BACKEND_LOG):" >&2
+    tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
     exit 1
   fi
   sleep 1
 done
 
 if [[ "$api_ready" != "true" ]]; then
-  echo "A API nao respondeu em 120s. Veja o log acima." >&2
+  echo "A API nao respondeu em 120s." >&2
+  echo "Ultimas linhas do log ($BACKEND_LOG):" >&2
+  tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
   exit 1
 fi
 
