@@ -26,7 +26,7 @@ mkdir -p "$LOG_DIR"
 
 ensure_database() {
   if command -v psql >/dev/null 2>&1 &&
-    PGPASSWORD=postgres psql -h localhost -U postgres -d eventhub -tAc "SELECT 1" >/dev/null 2>&1; then
+    psql -h 127.0.0.1 -p 55432 -U postgres -d eventhub -tAc "SELECT 1" >/dev/null 2>&1; then
     return 0
   fi
 

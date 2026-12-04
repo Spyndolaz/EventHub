@@ -227,8 +227,8 @@ container. Nao e preciso instalar nada nem configurar `.env`:
    e o Swagger na **8080/swagger-ui.html**.
 
 O script sobe o backend com o perfil `dev`, espera o `/api/v1/health` responder e inicia o
-Vite. O PostgreSQL roda dentro do container (usuario `postgres`, senha `postgres`, banco
-`eventhub`) e e iniciado automaticamente ao abrir o Codespace.
+Vite. O PostgreSQL roda dentro do container em `127.0.0.1:55432` (usuario `postgres`, sem
+senha), com os dados em `.local/pgdata`, e e iniciado automaticamente ao abrir o Codespace.
 
 Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
 
@@ -241,6 +241,10 @@ entrar no repositorio. Rode `git pull`, abra a Command Palette (`Ctrl+Shift+P`) 
 
 Se o container continuar falhando, abra **Codespaces: View Creation Log** e verifique a
 primeira mensagem de erro do build.
+
+Se o terminal pedir a senha do usuario `vscode` para `sudo`, o container ainda esta com a
+configuracao antiga. Rode `git pull` e depois **Codespaces: Rebuild Container**. A configuracao
+atual instala o PostgreSQL na imagem e nao usa `sudo` em tempo de execucao.
 
 Se o backend encerrar antes de responder, o script mostra as ultimas linhas do erro e grava
 o log completo em `.local/backend.log`. Para preparar o PostgreSQL e o banco manualmente:

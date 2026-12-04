@@ -1,6 +1,8 @@
 {
   "name": "EventHub",
-  "image": "mcr.microsoft.com/devcontainers/java:dev-17-bookworm",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
       "version": "20"
@@ -23,12 +25,12 @@
     }
   },
   "containerEnv": {
-    "DB_URL": "jdbc:postgresql://localhost:5432/eventhub",
+    "DB_URL": "jdbc:postgresql://127.0.0.1:55432/eventhub",
     "DB_USERNAME": "postgres",
-    "DB_PASSWORD": "postgres"
+    "DB_PASSWORD": ""
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
-  "postStartCommand": "sudo service postgresql start",
+  "postStartCommand": "bash .devcontainer/start-db.sh",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -36,7 +38,10 @@
         "vscjava.vscode-java-pack"
       ],
       "settings": {
-        "java.configuration.updateBuildConfiguration": "automatic"
+        "java.configuration.updateBuildConfiguration": "automatic",
+        "files.watcherExclude": {
+          "**/.local/**": true
+        }
       }
     }
   }
