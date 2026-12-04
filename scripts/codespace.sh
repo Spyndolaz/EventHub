@@ -24,6 +24,12 @@ LOG_DIR="$ROOT_DIR/.local"
 BACKEND_LOG="$LOG_DIR/backend.log"
 mkdir -p "$LOG_DIR"
 
+# Garante a conexao mesmo se o container nao tiver pego o containerEnv do devcontainer.
+export DB_URL="${DB_URL:-jdbc:postgresql://127.0.0.1:55432/eventhub}"
+export DB_USERNAME="${DB_USERNAME:-postgres}"
+export DB_PASSWORD="${DB_PASSWORD:-}"
+export VITE_API_PROXY_TARGET="${VITE_API_PROXY_TARGET:-http://127.0.0.1:8080}"
+
 ensure_database() {
   if command -v psql >/dev/null 2>&1 &&
     psql -h 127.0.0.1 -p 55432 -U postgres -d eventhub -tAc "SELECT 1" >/dev/null 2>&1; then
@@ -37,59 +43,70 @@ ensure_database() {
 ensure_database
 
 backend_pid=""
+frontend_pid=""
 
-kill_backend() {
-  if [[ -z "$backend_pid" ]]; then
+kill_tree() {
+  local pid="$1"
+  if [[ -z "$pid" ]]; then
     return
   fi
   if command -v pkill >/dev/null 2>&1; then
-    pkill -TERM -P "$backend_pid" 2>/dev/null || true
+    pkill -TERM -P "$pid" 2>/dev/null || true
   fi
-  kill "$backend_pid" 2>/dev/null || true
-  wait "$backend_pid" 2>/dev/null || true
+  kill "$pid" 2>/dev/null || true
 }
 
 cleanup() {
-  kill_backend
+  kill_tree "$frontend_pid"
+  kill_tree "$backend_pid"
+  wait "$frontend_pid" 2>/dev/null || true
+  wait "$backend_pid" 2>/dev/null || true
 }
 
 trap cleanup EXIT INT TERM
 
-echo "Subindo o backend (perfil dev)..."
+# O backend demora (Maven + Spring). O frontend sobe em paralelo para a porta 5173
+# responder imediatamente no Codespaces, sem "porta demorando para responder".
+echo "Subindo o backend (perfil dev) em segundo plano..."
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev > >(tee "$BACKEND_LOG") 2>&1 &
 backend_pid=$!
 
-echo "Aguardando a API em http://localhost:8080 ..."
-api_ready="false"
-for _ in $(seq 1 120); do
-  if curl -fsS http://localhost:8080/api/v1/health >/dev/null 2>&1; then
-    api_ready="true"
+cd frontend
+if [[ ! -d node_modules ]]; then
+  echo "Instalando dependencias do frontend..."
+  npm install
+fi
+
+echo "Subindo o frontend em http://localhost:5173 ..."
+npm run dev -- --host 0.0.0.0 --port 5173 --strictPort &
+frontend_pid=$!
+
+echo ""
+echo "Frontend: http://localhost:5173  (no Codespaces, abra a porta 5173)"
+echo "API:      http://localhost:8080/api/v1"
+echo "Swagger:  http://localhost:8080/swagger-ui.html"
+echo ""
+
+echo "Aguardando a API em http://127.0.0.1:8080 ..."
+for _ in $(seq 1 180); do
+  if ! kill -0 "$frontend_pid" 2>/dev/null; then
+    echo "O frontend encerrou." >&2
+    exit 1
+  fi
+
+  if curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null 2>&1; then
+    echo "API pronta. Aplicacao disponivel."
     break
   fi
+
   if ! kill -0 "$backend_pid" 2>/dev/null; then
     echo "O backend encerrou antes de responder." >&2
     echo "Ultimas linhas do log ($BACKEND_LOG):" >&2
     tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
-    exit 1
+    break
   fi
+
   sleep 1
 done
 
-if [[ "$api_ready" != "true" ]]; then
-  echo "A API nao respondeu em 120s." >&2
-  echo "Ultimas linhas do log ($BACKEND_LOG):" >&2
-  tail -n 40 "$BACKEND_LOG" 2>/dev/null || true
-  exit 1
-fi
-
-echo "API pronta."
-echo "Frontend: http://localhost:5173"
-echo "API:      http://localhost:8080/api/v1"
-echo "Swagger:  http://localhost:8080/swagger-ui.html"
-
-cd frontend
-if [[ ! -d node_modules ]]; then
-  npm install
-fi
-
-npm run dev
+wait "$frontend_pid"

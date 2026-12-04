@@ -226,9 +226,15 @@ container. Nao e preciso instalar nada nem configurar `.env`:
 4. Abra a porta **5173** na aba **Ports** (ela abre automaticamente). A API fica na **8080**
    e o Swagger na **8080/swagger-ui.html**.
 
-O script sobe o backend com o perfil `dev`, espera o `/api/v1/health` responder e inicia o
-Vite. O PostgreSQL roda dentro do container em `127.0.0.1:55432` (usuario `postgres`, sem
-senha), com os dados em `.local/pgdata`, e e iniciado automaticamente ao abrir o Codespace.
+O script sobe o backend com o perfil `dev` em segundo plano e inicia o Vite em paralelo, para a
+porta **5173** responder de imediato (o Maven/Spring pode levar alguns minutos na primeira vez).
+Quando a API responde em `/api/v1/health`, a aplicacao fica pronta. O PostgreSQL roda dentro do
+container em `127.0.0.1:55432` (usuario `postgres`, sem senha), com os dados em `.local/pgdata`,
+e e iniciado automaticamente ao abrir o Codespace.
+
+Se a porta **5173** mostrar "demorando para responder" ou **502**, aguarde alguns segundos e
+recarregue: o Vite ja esta de pe e o aviso normalmente e o navegador tentando antes do tunel do
+Codespaces ficar pronto. Confirmar no terminal que aparece `Local: http://localhost:5173/`.
 
 Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
 
