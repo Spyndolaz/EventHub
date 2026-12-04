@@ -210,12 +210,13 @@ Os arquivos finais ficam em `frontend/dist`.
 
 ### 5. GitHub Codespaces
 
-O repositorio inclui um devcontainer com Java 17, Node 20 e PostgreSQL 18. Nao e preciso
-instalar nada nem configurar `.env`:
+O repositorio inclui um devcontainer com Java 17, Node 20 e PostgreSQL instalado no proprio
+container. Nao e preciso instalar nada nem configurar `.env`:
 
 1. No GitHub, abra o repositorio e clique em **Code > Codespaces > Create codespace**.
    Atalho: <https://codespaces.new/otavio-espindola/EventHub>.
-2. Aguarde a criacao do container (o `npm install` do frontend roda automaticamente).
+2. Aguarde a criacao do container. O `.devcontainer/setup.sh` instala o PostgreSQL, cria o
+   banco `eventhub` e roda o `npm install` do frontend.
 3. No terminal do Codespace, execute:
 
    ```bash
@@ -226,16 +227,20 @@ instalar nada nem configurar `.env`:
    e o Swagger na **8080/swagger-ui.html**.
 
 O script sobe o backend com o perfil `dev`, espera o `/api/v1/health` responder e inicia o
-Vite. O PostgreSQL do Codespaces roda no servico `db` (usuario `postgres`, senha `postgres`,
-banco `eventhub`) e os dados ficam no volume `eventhub-pgdata`.
+Vite. O PostgreSQL roda dentro do container (usuario `postgres`, senha `postgres`, banco
+`eventhub`) e e iniciado automaticamente ao abrir o Codespace.
 
 Credenciais de demonstracao: `admin/admin123` e `organizador/org123`.
 
-> Os scripts `.ps1` sao para Windows. No Codespaces/Linux use `scripts/codespace.sh`.
+> No Codespaces/Linux o terminal e `bash`: use `./scripts/codespace.sh`. Os scripts `.ps1`
+> sao para Windows PowerShell.
 
 Se aparecer **"Java 17+ nao encontrado"** no Codespace, ele foi criado antes do devcontainer
-entrar no repositorio. Abra a Command Palette (`Ctrl+Shift+P`) e rode
-**Codespaces: Rebuild Container**. Depois execute `./scripts/codespace.sh` de novo.
+entrar no repositorio. Rode `git pull`, abra a Command Palette (`Ctrl+Shift+P`) e execute
+**Codespaces: Rebuild Container**. Depois rode `./scripts/codespace.sh` de novo.
+
+Se o container continuar falhando, abra **Codespaces: View Creation Log** e verifique a
+primeira mensagem de erro do build.
 
 ### 6. Build completo do backend
 

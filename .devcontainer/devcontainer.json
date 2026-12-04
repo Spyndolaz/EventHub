@@ -1,14 +1,12 @@
 {
   "name": "EventHub",
-  "dockerComposeFile": "docker-compose.yml",
-  "service": "app",
-  "workspaceFolder": "/workspaces/EventHub",
-  "remoteUser": "vscode",
+  "image": "mcr.microsoft.com/devcontainers/java:dev-17-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
       "version": "20"
     }
   },
+  "remoteUser": "vscode",
   "forwardPorts": [5173, 8080, 4173],
   "portsAttributes": {
     "5173": {
@@ -24,7 +22,13 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "chmod +x mvnw scripts/*.sh && npm --prefix frontend install",
+  "containerEnv": {
+    "DB_URL": "jdbc:postgresql://localhost:5432/eventhub",
+    "DB_USERNAME": "postgres",
+    "DB_PASSWORD": "postgres"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "sudo service postgresql start",
   "customizations": {
     "vscode": {
       "extensions": [

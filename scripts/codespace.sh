@@ -16,6 +16,11 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
+if command -v pg_isready >/dev/null 2>&1 && ! pg_isready -h localhost -q; then
+  echo "PostgreSQL nao esta rodando. Rode: bash .devcontainer/setup.sh" >&2
+  exit 1
+fi
+
 if [[ ! -x ./mvnw ]]; then
   chmod +x ./mvnw
 fi
