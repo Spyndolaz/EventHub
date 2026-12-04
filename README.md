@@ -214,6 +214,7 @@ O repositorio inclui um devcontainer com Java 17, Node 20 e PostgreSQL 18. Nao e
 instalar nada nem configurar `.env`:
 
 1. No GitHub, abra o repositorio e clique em **Code > Codespaces > Create codespace**.
+   Atalho: <https://codespaces.new/otavio-espindola/EventHub>.
 2. Aguarde a criacao do container (o `npm install` do frontend roda automaticamente).
 3. No terminal do Codespace, execute:
 
